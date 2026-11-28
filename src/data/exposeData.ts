@@ -41,6 +41,9 @@ export interface ProductItem {
   description: string;
   chapters: string[];
   featured?: boolean;
+  rating: number;
+  reviewCount: number;
+  popularityRank: number;
 }
 
 export interface CircularItem {
@@ -90,6 +93,7 @@ export interface ModelTestSet {
 }
 
 export const HERO_STUDENT_IMAGE = '/src/assets/images/hero_banner_clean_1795801716209.jpg';
+export const EBOOK_HERO_IMAGE = '/src/assets/images/ebook_hero_student_1795848772296.jpg';
 
 export const CATEGORIES: CategoryItem[] = [
   {
@@ -165,6 +169,9 @@ export const PRODUCTS: ProductItem[] = [
       'Board CQ & Admission Formula Bank (2018–2025)',
     ],
     featured: true,
+    rating: 4.9,
+    reviewCount: 248,
+    popularityRank: 1,
   },
   {
     id: 'bcs-preparation-guide',
@@ -188,6 +195,9 @@ export const PRODUCTS: ProductItem[] = [
       'Section D: 10 Full BCS Preliminary Solved Papers',
     ],
     featured: true,
+    rating: 4.9,
+    reviewCount: 312,
+    popularityRank: 2,
   },
   {
     id: 'ssc-math-complete',
@@ -211,6 +221,9 @@ export const PRODUCTS: ProductItem[] = [
       'All-Board Creative Question Bank',
     ],
     featured: true,
+    rating: 4.8,
+    reviewCount: 194,
+    popularityRank: 3,
   },
   {
     id: 'english-grammar-handbook',
@@ -234,6 +247,9 @@ export const PRODUCTS: ProductItem[] = [
       'Admission & Job Exam Practice Drills',
     ],
     featured: true,
+    rating: 4.8,
+    reviewCount: 176,
+    popularityRank: 4,
   },
   {
     id: 'class-8-science-handnote',
@@ -255,6 +271,9 @@ export const PRODUCTS: ProductItem[] = [
       'Chemical Reactions, Acid-Base & Light',
       'Class 8 Algebra, Patterns & Circle Theorems',
     ],
+    rating: 4.7,
+    reviewCount: 118,
+    popularityRank: 7,
   },
   {
     id: 'du-ka-unit-handnote',
@@ -266,7 +285,7 @@ export const PRODUCTS: ProductItem[] = [
     originalPrice: 240,
     pages: 320,
     fileSize: '21.0 MB',
-    image: '/src/assets/images/book_hsc_physics_1795796452830.jpg',
+    image: '/src/assets/images/book_university_admission_1795848773447.jpg',
     accentBg: 'bg-[#F3F6FA]',
     author: 'DU Scholars Panel',
     description:
@@ -276,6 +295,9 @@ export const PRODUCTS: ProductItem[] = [
       'Organic & Quantitative Chemistry Mind Maps',
       'DU Written + MCQ Solved Archive (2010–2025)',
     ],
+    rating: 4.9,
+    reviewCount: 205,
+    popularityRank: 5,
   },
   {
     id: 'medical-biology-master',
@@ -287,7 +309,7 @@ export const PRODUCTS: ProductItem[] = [
     originalPrice: 220,
     pages: 295,
     fileSize: '19.6 MB',
-    image: '/src/assets/images/book_bcs_guide_1795796453919.jpg',
+    image: '/src/assets/images/book_medical_biology_1795848772781.jpg',
     accentBg: 'bg-[#F3F6FA]',
     author: 'DMC Mentors Circle',
     description:
@@ -297,6 +319,9 @@ export const PRODUCTS: ProductItem[] = [
       'Zoology: Human Systems & Comparison Tables',
       'Medical GK & English 1,500 Practice Questions',
     ],
+    rating: 4.9,
+    reviewCount: 229,
+    popularityRank: 6,
   },
   {
     id: 'buet-engineering-archive',
@@ -318,6 +343,9 @@ export const PRODUCTS: ProductItem[] = [
       'Conics, Straight Lines & Complex Numbers',
       'BUET Written Question Bank with Diagrams',
     ],
+    rating: 4.8,
+    reviewCount: 154,
+    popularityRank: 8,
   },
 ];
 

@@ -1,6 +1,29 @@
-import React, { useMemo, useState } from 'react';
-import { Search, ShoppingCart, Eye, FileText, BookOpen } from 'lucide-react';
-import { CATEGORIES, PRODUCTS, CategoryKey, ProductItem } from '../data/exposeData';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Search,
+  ShoppingCart,
+  Heart,
+  Star,
+  BookOpen,
+  GraduationCap,
+  Landmark,
+  HeartPulse,
+  Briefcase,
+  Languages,
+  Layers,
+  Sparkles,
+  Check,
+  Mail,
+  ArrowRight,
+  ChevronDown,
+  Award,
+} from 'lucide-react';
+import {
+  EBOOK_HERO_IMAGE,
+  PRODUCTS,
+  CategoryKey,
+  ProductItem,
+} from '../data/exposeData';
 import { useLanguage } from '../i18n/LanguageContext';
 
 interface EbooksViewProps {
@@ -11,13 +34,321 @@ interface EbooksViewProps {
   onOpenProduct: (product: ProductItem) => void;
 }
 
-const CAT_BN: Record<string, string> = {
-  school: 'স্কুল (৬ষ্ঠ–১০ম)',
-  college: 'কলেজ (এইচএসসি)',
-  university: 'বিশ্ববিদ্যালয় ভর্তি',
-  medical: 'মেডিকেল ভর্তি',
-  engineering: 'ইঞ্জিনিয়ারিং ভর্তি',
-  'job-prep': 'চাকরি প্রস্তুতি',
+type StoreCategoryId =
+  | 'all'
+  | 'school-notes'
+  | 'ssc'
+  | 'hsc'
+  | 'admission'
+  | 'medical'
+  | 'job-prep'
+  | 'english'
+  | 'others';
+
+type SortOption = 'popular' | 'latest' | 'price-asc' | 'price-desc';
+
+interface StoreCategoryCardData {
+  id: Exclude<StoreCategoryId, 'all'>;
+  labelBn: string;
+  labelEn: string;
+  mappedCategory: CategoryKey;
+  bgClass: string;
+  iconColorClass: string;
+  borderActiveClass: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+const STORE_CATEGORIES: StoreCategoryCardData[] = [
+  {
+    id: 'school-notes',
+    labelBn: 'স্কুল নোটস',
+    labelEn: 'School Notes',
+    mappedCategory: 'school',
+    bgClass: 'bg-[#EFF6FF]',
+    iconColorClass: 'text-[#2563EB]',
+    borderActiveClass: 'border-[#2563EB] ring-2 ring-[#2563EB]/20',
+    icon: BookOpen,
+  },
+  {
+    id: 'ssc',
+    labelBn: 'এসএসসি প্রস্তুতি',
+    labelEn: 'SSC Preparation',
+    mappedCategory: 'school',
+    bgClass: 'bg-[#EBF4FD]',
+    iconColorClass: 'text-[#2540C8]',
+    borderActiveClass: 'border-[#2540C8] ring-2 ring-[#2540C8]/20',
+    icon: GraduationCap,
+  },
+  {
+    id: 'hsc',
+    labelBn: 'এইচএসসি প্রস্তুতি',
+    labelEn: 'HSC Preparation',
+    mappedCategory: 'college',
+    bgClass: 'bg-[#F0FDF4]',
+    iconColorClass: 'text-[#16A34A]',
+    borderActiveClass: 'border-[#16A34A] ring-2 ring-[#16A34A]/20',
+    icon: Layers,
+  },
+  {
+    id: 'admission',
+    labelBn: 'ভর্তি প্রস্তুতি',
+    labelEn: 'Admission',
+    mappedCategory: 'university',
+    bgClass: 'bg-[#F5F3FF]',
+    iconColorClass: 'text-[#7C3AED]',
+    borderActiveClass: 'border-[#7C3AED] ring-2 ring-[#7C3AED]/20',
+    icon: Landmark,
+  },
+  {
+    id: 'medical',
+    labelBn: 'মেডিকেল',
+    labelEn: 'Medical',
+    mappedCategory: 'medical',
+    bgClass: 'bg-[#FEF2F2]',
+    iconColorClass: 'text-[#DC2626]',
+    borderActiveClass: 'border-[#DC2626] ring-2 ring-[#DC2626]/20',
+    icon: HeartPulse,
+  },
+  {
+    id: 'job-prep',
+    labelBn: 'চাকরি প্রস্তুতি',
+    labelEn: 'Job Preparation',
+    mappedCategory: 'job-prep',
+    bgClass: 'bg-[#F0FDFA]',
+    iconColorClass: 'text-[#0D9488]',
+    borderActiveClass: 'border-[#0D9488] ring-2 ring-[#0D9488]/20',
+    icon: Briefcase,
+  },
+  {
+    id: 'english',
+    labelBn: 'ইংরেজি',
+    labelEn: 'English',
+    mappedCategory: 'all',
+    bgClass: 'bg-[#FDF2F8]',
+    iconColorClass: 'text-[#C02080]',
+    borderActiveClass: 'border-[#C02080] ring-2 ring-[#C02080]/20',
+    icon: Languages,
+  },
+  {
+    id: 'others',
+    labelBn: 'অন্যান্য',
+    labelEn: 'Others',
+    mappedCategory: 'engineering',
+    bgClass: 'bg-[#FFFBEB]',
+    iconColorClass: 'text-[#D97706]',
+    borderActiveClass: 'border-[#D97706] ring-2 ring-[#D97706]/20',
+    icon: Award,
+  },
+];
+
+const mapExternalCategoryToStoreId = (cat: CategoryKey): StoreCategoryId => {
+  switch (cat) {
+    case 'school':
+      return 'school-notes';
+    case 'college':
+      return 'hsc';
+    case 'university':
+      return 'admission';
+    case 'medical':
+      return 'medical';
+    case 'job-prep':
+      return 'job-prep';
+    case 'engineering':
+      return 'others';
+    default:
+      return 'all';
+  }
+};
+
+interface CategoryCardProps {
+  item: StoreCategoryCardData;
+  active: boolean;
+  label: string;
+  onClick: () => void;
+}
+
+const EbookCategoryCard: React.FC<CategoryCardProps> = ({
+  item,
+  active,
+  label,
+  onClick,
+}) => {
+  const Icon = item.icon;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`group snap-start shrink-0 min-w-[132px] md:min-w-0 w-full rounded-2xl p-4 bg-white border transition-all duration-200 flex flex-col items-center text-center gap-2.5 cursor-pointer hover:-translate-y-0.5 hover:shadow-md ${
+        active
+          ? item.borderActiveClass
+          : 'border-[#E2ECF7] hover:border-[#2540C8]/40'
+      }`}
+    >
+      <span
+        className={`w-11 h-11 rounded-xl ${item.bgClass} ${item.iconColorClass} flex items-center justify-center transition-transform duration-200 group-hover:scale-105`}
+      >
+        <Icon className="w-5 h-5" />
+      </span>
+      <span className="text-xs font-bold text-[#1E2557] group-hover:text-[#2540C8] leading-snug line-clamp-1">
+        {label}
+      </span>
+    </button>
+  );
+};
+
+interface EbookProductCardProps {
+  product: ProductItem;
+  wishlisted: boolean;
+  onToggleWishlist: (id: string) => void;
+  onAddToCart: (product: ProductItem) => void;
+  onOpenProduct: (product: ProductItem) => void;
+}
+
+const EbookProductCard: React.FC<EbookProductCardProps> = ({
+  product,
+  wishlisted,
+  onToggleWishlist,
+  onAddToCart,
+  onOpenProduct,
+}) => {
+  const { t } = useLanguage();
+  const [imgFailed, setImgFailed] = useState(false);
+
+  const discountPct = Math.max(
+    0,
+    Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100),
+  );
+
+  return (
+    <article className="group bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden hover:-translate-y-0.5 hover:shadow-lg hover:border-[#2540C8]/30 transition-all duration-200 flex flex-col">
+      <div className="relative bg-[#F4F5FA] p-4 sm:p-5 aspect-[4/4.3] flex items-center justify-center overflow-hidden">
+        {discountPct > 0 && (
+          <span className="absolute top-3 left-3 z-10 px-2 py-0.5 rounded-md bg-[#C02080] text-white text-[11px] font-bold tabular-nums shadow-xs">
+            -{discountPct}%
+          </span>
+        )}
+
+        <button
+          type="button"
+          aria-label={t('উইশলিস্টে সংরক্ষণ করুন', 'Toggle wishlist')}
+          aria-pressed={wishlisted}
+          onClick={() => onToggleWishlist(product.id)}
+          className={`absolute top-3 right-3 z-10 w-8 h-8 rounded-full flex items-center justify-center border transition-colors cursor-pointer ${
+            wishlisted
+              ? 'bg-[#FDF2F8] border-[#C02080]/40 text-[#C02080]'
+              : 'bg-white/95 border-[#E2E8F0] text-[#5A5F76] hover:text-[#C02080]'
+          }`}
+        >
+          <Heart className={`w-4 h-4 ${wishlisted ? 'fill-[#C02080]' : ''}`} />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onOpenProduct(product)}
+          className="w-full h-full flex items-center justify-center cursor-pointer"
+        >
+          {imgFailed ? (
+            <div className="w-full h-full rounded-xl bg-gradient-to-br from-[#EBF4FD] to-[#EAEFF7] flex flex-col items-center justify-center p-4 text-center">
+              <BookOpen className="w-9 h-9 text-[#233488] mb-2" />
+              <span className="text-xs font-bold text-[#1E2557] line-clamp-2">
+                {product.title}
+              </span>
+            </div>
+          ) : (
+            <img
+              src={product.image}
+              alt={product.title}
+              referrerPolicy="no-referrer"
+              loading="lazy"
+              onError={() => setImgFailed(true)}
+              className="h-full w-auto object-contain rounded-md shadow-xs transition-transform duration-200 group-hover:scale-[1.03]"
+            />
+          )}
+        </button>
+      </div>
+
+      <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between gap-3">
+        <div className="space-y-1.5">
+          <p className="text-[11px] font-medium text-[#5A5F76] truncate">
+            {product.type} · {product.classLabel}
+          </p>
+          <button
+            type="button"
+            onClick={() => onOpenProduct(product)}
+            className="text-left block w-full cursor-pointer"
+          >
+            <h3 className="font-display text-sm sm:text-[15px] font-bold text-[#1E2557] group-hover:text-[#2540C8] transition-colors line-clamp-2 leading-snug min-h-[2.6em]">
+              {product.title}
+            </h3>
+          </button>
+
+          <div className="flex items-center gap-1.5 text-xs tabular-nums">
+            <Star className="w-3.5 h-3.5 text-[#D97706] fill-[#D97706] shrink-0" />
+            <span className="font-bold text-[#1F243D]">{product.rating.toFixed(1)}</span>
+            <span className="text-[#5A5F76]">
+              ({product.reviewCount} {t('রিভিউ', 'reviews')})
+            </span>
+          </div>
+        </div>
+
+        <div className="space-y-2.5 pt-2 border-t border-[#ECEEF6]">
+          <div className="flex items-baseline gap-2 tabular-nums">
+            <span className="text-base sm:text-lg font-extrabold text-[#2540C8]">
+              ৳{product.price}
+            </span>
+            <span className="text-xs text-[#5A5F76]/70 line-through">
+              ৳{product.originalPrice}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onAddToCart(product)}
+            className="w-full py-2.5 px-3 rounded-xl bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
+            <span>{t('কার্টে যোগ করুন', 'Add to Cart')}</span>
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+};
+
+const CompactBestSellerCard: React.FC<{
+  product: ProductItem;
+  onOpenProduct: (product: ProductItem) => void;
+}> = ({ product, onOpenProduct }) => {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  return (
+    <button
+      type="button"
+      onClick={() => onOpenProduct(product)}
+      className="group bg-white rounded-2xl border border-[#E2E8F0] hover:border-[#2540C8]/40 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 p-3 text-left flex flex-col gap-2.5 cursor-pointer"
+    >
+      <div className="w-full aspect-[3/3.6] rounded-xl bg-[#F4F5FA] p-3 flex items-center justify-center overflow-hidden">
+        {imgFailed ? (
+          <BookOpen className="w-7 h-7 text-[#233488]" />
+        ) : (
+          <img
+            src={product.image}
+            alt={product.title}
+            referrerPolicy="no-referrer"
+            loading="lazy"
+            onError={() => setImgFailed(true)}
+            className="h-full w-auto object-contain rounded shadow-2xs transition-transform duration-200 group-hover:scale-105"
+          />
+        )}
+      </div>
+      <div className="space-y-1">
+        <h3 className="font-display text-xs sm:text-[13px] font-bold text-[#1E2557] group-hover:text-[#C02080] transition-colors line-clamp-2 leading-snug">
+          {product.title}
+        </h3>
+        <p className="text-xs font-bold text-[#2540C8] tabular-nums">৳{product.price}</p>
+      </div>
+    </button>
+  );
 };
 
 export const EbooksView: React.FC<EbooksViewProps> = ({
@@ -29,187 +360,520 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
 }) => {
   const { lang, t } = useLanguage();
   const [query, setQuery] = useState(initialSearch);
-  const [formatFilter, setFormatFilter] = useState<'all' | ProductItem['type']>('all');
+  const [activeStoreCat, setActiveStoreCat] = useState<StoreCategoryId>(() =>
+    mapExternalCategoryToStoreId(selectedCategory),
+  );
+  const [sortBy, setSortBy] = useState<SortOption>('popular');
+  const [wishlistedIds, setWishlistedIds] = useState<string[]>([]);
+  const [premiumRequested, setPremiumRequested] = useState(false);
+  const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [subscribed, setSubscribed] = useState(false);
+  const [heroImgFailed, setHeroImgFailed] = useState(false);
+
+  const catalogRef = useRef<HTMLElement | null>(null);
+  const isInternalCatChangeRef = useRef(false);
+
+  useEffect(() => {
+    if (isInternalCatChangeRef.current) {
+      isInternalCatChangeRef.current = false;
+      return;
+    }
+    setActiveStoreCat(mapExternalCategoryToStoreId(selectedCategory));
+  }, [selectedCategory]);
+
+  const handleSelectStoreCategory = (id: StoreCategoryId) => {
+    isInternalCatChangeRef.current = true;
+    setActiveStoreCat(id);
+    if (id === 'all') {
+      onSelectCategory('all');
+    } else {
+      const found = STORE_CATEGORIES.find((c) => c.id === id);
+      if (found) onSelectCategory(found.mappedCategory);
+    }
+  };
+
+  const handleToggleWishlist = (id: string) => {
+    setWishlistedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  };
+
+  const scrollToCatalog = () => {
+    catalogRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const filteredProducts = useMemo(() => {
-    return PRODUCTS.filter((item) => {
-      const matchesCat = selectedCategory === 'all' || item.category === selectedCategory;
-      const matchesFormat = formatFilter === 'all' || item.type === formatFilter;
-      const q = query.trim().toLowerCase();
+    const q = query.trim().toLowerCase();
+
+    const filtered = PRODUCTS.filter((item) => {
+      let matchesCat = true;
+      if (activeStoreCat === 'school-notes') {
+        matchesCat = item.category === 'school';
+      } else if (activeStoreCat === 'ssc') {
+        matchesCat =
+          item.category === 'school' ||
+          item.classLabel.toLowerCase().includes('ssc');
+      } else if (activeStoreCat === 'hsc') {
+        matchesCat = item.category === 'college';
+      } else if (activeStoreCat === 'admission') {
+        matchesCat = item.category === 'university';
+      } else if (activeStoreCat === 'medical') {
+        matchesCat = item.category === 'medical';
+      } else if (activeStoreCat === 'job-prep') {
+        matchesCat = item.category === 'job-prep';
+      } else if (activeStoreCat === 'english') {
+        matchesCat =
+          item.title.toLowerCase().includes('english') ||
+          item.description.toLowerCase().includes('english');
+      } else if (activeStoreCat === 'others') {
+        matchesCat = item.category === 'engineering';
+      }
+
       const matchesSearch =
         !q ||
         item.title.toLowerCase().includes(q) ||
         item.classLabel.toLowerCase().includes(q) ||
-        item.description.toLowerCase().includes(q);
-      return matchesCat && matchesFormat && matchesSearch;
+        item.description.toLowerCase().includes(q) ||
+        item.type.toLowerCase().includes(q);
+
+      return matchesCat && matchesSearch;
     });
-  }, [selectedCategory, formatFilter, query]);
+
+    const sorted = [...filtered];
+    if (sortBy === 'popular') {
+      sorted.sort((a, b) => a.popularityRank - b.popularityRank);
+    } else if (sortBy === 'latest') {
+      sorted.sort((a, b) => b.pages - a.pages);
+    } else if (sortBy === 'price-asc') {
+      sorted.sort((a, b) => a.price - b.price);
+    } else if (sortBy === 'price-desc') {
+      sorted.sort((a, b) => b.price - a.price);
+    }
+
+    return sorted;
+  }, [activeStoreCat, query, sortBy]);
+
+  const bestSellingProducts = useMemo(() => {
+    return [...PRODUCTS].sort((a, b) => a.popularityRank - b.popularityRank).slice(0, 6);
+  }, []);
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    scrollToCatalog();
+  };
+
+  const handleNewsletter = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newsletterEmail.trim()) return;
+    setSubscribed(true);
+    setNewsletterEmail('');
+  };
+
+  const resetAllFilters = () => {
+    setQuery('');
+    setActiveStoreCat('all');
+    setSortBy('popular');
+    onSelectCategory('all');
+  };
 
   return (
-    <main className="max-w-[1240px] mx-auto px-4 sm:px-6 py-10 space-y-8">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-slate-200">
-        <div>
-          <p className="text-xs font-semibold text-[#2540C8] uppercase tracking-wider">
-            {t('ডিজিটাল লাইব্রেরি ও স্টোর', 'Digital Library & Store')}
-          </p>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F275C] mt-1">
-            {t('শ্রেণিভিত্তিক হ্যান্ডনোটস ও পিডিএফ ই-বুক', 'Class-Wise Handnotes & PDF Ebooks')}
-          </h1>
-          <p className="text-sm text-slate-600 mt-1 max-w-2xl">
-            {t(
-              'এসএসসি, এইচএসসি, বিশ্ববিদ্যালয় ভর্তি ও বিসিএস প্রস্তুতির যাচাইকৃত হ্যান্ডনোটস ও পিডিএফ সংগ্রহ করুন এবং সাথে সাথে ডাউনলোড করুন।',
-              'Browse verified study handnotes, SSC & HSC board guides, university admission PDFs, and BCS preparation handbooks with instant download after checkout.',
-            )}
-          </p>
-        </div>
+    <div className="bg-[#F8FAFC] overflow-x-hidden">
+      {/* 1. Ebook Hero Banner */}
+      <section className="relative bg-gradient-to-br from-[#EBF4FD] via-[#D5E9FC] to-[#F5F9FE] border-b border-[#E2ECF7]">
+        <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-6 sm:py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div className="lg:col-span-7 space-y-3">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/85 border border-[#DCEBFA] text-xs font-bold text-[#C02080]">
+              <Sparkles className="w-3.5 h-3.5 text-[#C02080]" />
+              <span>{t('প্রিমিয়াম ই-বুক কালেকশন', 'Premium Ebooks Collection')}</span>
+            </div>
 
-        <div className="relative w-full md:w-80">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('শ্রেণি, বিষয় বা পিডিএফ খুঁজুন...', 'Search class, subject, or PDF...')}
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#2540C8]"
-          />
-        </div>
-      </div>
+            <h1 className="font-display text-2xl sm:text-[34px] font-extrabold text-[#1E2557] tracking-tight leading-[1.15] [text-wrap:balance]">
+              {t('আপনার সাফল্যের শুরু এখান থেকেই!', 'Your Success Starts Here!')}
+            </h1>
 
-      {/* Filters */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 rounded-xl">
-          <button
-            type="button"
-            onClick={() => onSelectCategory('all')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              selectedCategory === 'all'
-                ? 'bg-white text-[#0F275C] shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            {t('সকল শ্রেণি', 'All Classes')}
-          </button>
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => onSelectCategory(cat.id)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                selectedCategory === cat.id
-                  ? 'bg-white text-[#0F275C] shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {lang === 'BN' ? CAT_BN[cat.id] : `${cat.title} (${cat.subtitle})`}
-            </button>
-          ))}
-        </div>
+            <p className="text-sm text-[#4B526E] max-w-lg leading-relaxed">
+              {t(
+                'সকল পরীক্ষার জন্য মানসম্মত স্টাডি ম্যাটেরিয়াল, প্রস্তুতি গাইড এবং হ্যান্ডনোট সংগ্রহ করুন — বোর্ড পরীক্ষা থেকে শুরু করে ভর্তি ও চাকরির প্রস্তুতি পর্যন্ত।',
+                'Get high-quality study materials, preparation guides and notes for all exams — from school and HSC boards to university admission and BCS.',
+              )}
+            </p>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {(['all', 'Handnote', 'Ebook', 'Handbook', 'PDF Bundle'] as const).map((fmt) => (
-            <button
-              key={fmt}
-              type="button"
-              onClick={() => setFormatFilter(fmt)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                formatFilter === fmt
-                  ? 'border-[#2540C8] bg-[#EEF5FF] text-[#2540C8]'
-                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              {fmt === 'all' ? t('সকল ফরম্যাট', 'All Formats') : fmt}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Product Grid */}
-      {filteredProducts.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center space-y-3">
-          <BookOpen className="w-10 h-10 text-slate-400 mx-auto" />
-          <p className="font-display text-base font-bold text-[#0F275C]">
-            {t('কোনো হ্যান্ডনোট বা পিডিএফ পাওয়া যায়নি', 'No handnotes or PDFs matched your filter')}
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setQuery('');
-              onSelectCategory('all');
-              setFormatFilter('all');
-            }}
-            className="px-4 py-2 rounded-lg bg-[#2540C8] text-white text-xs font-semibold cursor-pointer"
-          >
-            {t('ফিল্টার রিসেট করুন', 'Reset Filters')}
-          </button>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {filteredProducts.map((product) => (
-            <article
-              key={product.id}
-              className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden hover:-translate-y-0.5 hover:shadow-md transition-all flex flex-col"
-            >
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <button
                 type="button"
-                onClick={() => onOpenProduct(product)}
-                className="bg-[#F3F6FA] p-5 aspect-[4/4.2] flex items-center justify-center overflow-hidden cursor-pointer"
+                onClick={scrollToCatalog}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <img
-                  src={product.image}
-                  alt={product.title}
-                  referrerPolicy="no-referrer"
-                  className="h-full w-auto object-contain rounded-md shadow-sm"
-                />
+                <BookOpen className="w-4 h-4" />
+                <span>{t('ই-বুক দেখুন', 'Browse Ebooks')}</span>
+                <ArrowRight className="w-4 h-4" />
               </button>
 
-              <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                <div>
-                  <p className="text-xs text-slate-500">
-                    {product.type} · {product.classLabel}
-                  </p>
-                  <h2 className="font-display text-base font-bold text-[#0F275C] mt-1">
-                    {product.title}
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-1 flex items-center gap-1.5 tabular-nums">
-                    <FileText className="w-3.5 h-3.5" />
-                    <span>
-                      {product.pages} {t('পৃষ্ঠা', 'pages')} · {product.fileSize}
-                    </span>
+              <button
+                type="button"
+                onClick={() => {
+                  handleSelectStoreCategory('job-prep');
+                  scrollToCatalog();
+                }}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-[#FDF2F8] text-[#233488] hover:text-[#C02080] border border-[#DCE4F0] hover:border-[#C02080]/40 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <span>{t('জনপ্রিয় গাইড দেখুন', 'Popular Guides')}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5">
+            <div className="relative rounded-2xl overflow-hidden border border-white/80 shadow-md bg-[#EBF4FD] h-[200px] sm:h-[240px] lg:h-[260px] w-full">
+              {heroImgFailed ? (
+                <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-[#D5E9FC] to-[#EBF4FD]">
+                  <GraduationCap className="w-12 h-12 text-[#233488] mb-2" />
+                  <p className="font-display text-base font-bold text-[#1E2557]">
+                    {t('এক্সপোজ ডিজিটাল লাইব্রেরি', 'Expose Digital Ebook Library')}
                   </p>
                 </div>
-
-                <div className="space-y-2.5 pt-2 border-t border-slate-100">
-                  <div className="flex items-baseline justify-between tabular-nums">
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-base font-bold text-[#2540C8]">৳{product.price}</span>
-                      <span className="text-xs text-slate-400 line-through">
-                        ৳{product.originalPrice}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onOpenProduct(product)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-[#2540C8] cursor-pointer"
-                    >
-                      <Eye className="w-3.5 h-3.5" />
-                      <span>{t('প্রিভিউ', 'Preview')}</span>
-                    </button>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => onAddToCart(product)}
-                    className="w-full py-2.5 px-4 rounded-xl bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                  >
-                    <ShoppingCart className="w-3.5 h-3.5" />
-                    <span>{t('কার্টে যোগ করুন', 'Add to Cart')}</span>
-                  </button>
-                </div>
-              </div>
-            </article>
-          ))}
+              ) : (
+                <img
+                  src={EBOOK_HERO_IMAGE}
+                  alt={t(
+                    'বই পড়া বাংলাদেশি শিক্ষার্থী',
+                    'Bangladeshi college student reading a study book',
+                  )}
+                  referrerPolicy="no-referrer"
+                  onError={() => setHeroImgFailed(true)}
+                  className="w-full h-full object-cover object-top sm:object-center"
+                />
+              )}
+            </div>
+          </div>
         </div>
-      )}
-    </main>
+      </section>
+
+      <main className="max-w-[1240px] mx-auto px-4 sm:px-6 py-10 space-y-12">
+        {/* 2. Horizontal Ebook Categories (No Left Sidebar) */}
+        <section aria-label="Ebook Categories" className="space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-display text-lg sm:text-xl font-bold text-[#1E2557]">
+              {t('বিষয়ভিত্তিক ক্যাটাগরি নির্বাচন করুন', 'Browse by Ebook Category')}
+            </h2>
+            {activeStoreCat !== 'all' && (
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="text-xs font-semibold text-[#C02080] hover:text-[#9E1667] cursor-pointer whitespace-nowrap"
+              >
+                {t('সব দেখুন', 'Show All')}
+              </button>
+            )}
+          </div>
+
+          <div className="flex md:grid md:grid-cols-4 lg:grid-cols-8 gap-3 overflow-x-auto md:overflow-visible pb-2 md:pb-0 snap-x">
+            {STORE_CATEGORIES.map((cat) => (
+              <EbookCategoryCard
+                key={cat.id}
+                item={cat}
+                active={activeStoreCat === cat.id}
+                label={lang === 'BN' ? cat.labelBn : cat.labelEn}
+                onClick={() =>
+                  handleSelectStoreCategory(activeStoreCat === cat.id ? 'all' : cat.id)
+                }
+              />
+            ))}
+          </div>
+        </section>
+
+        {/* 3. Search and Filter Section */}
+        <section aria-label="Search and Filter Ebooks">
+          <form
+            onSubmit={handleSearchSubmit}
+            className="bg-white rounded-2xl border border-[#E2E8F0] shadow-xs p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center"
+          >
+            <div className="relative sm:col-span-2 lg:col-span-5">
+              <Search className="w-4 h-4 text-[#2540C8] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t(
+                  'ই-বুক, নোটস, বই খুঁজুন...',
+                  'Search ebooks, notes, books...',
+                )}
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-[#1F243D] placeholder:text-[#5A5F76] focus:outline-none focus:ring-2 focus:ring-[#2540C8] focus:bg-white"
+              />
+            </div>
+
+            <div className="relative lg:col-span-3">
+              <select
+                aria-label={t('ক্যাটাগরি ফিল্টার', 'Filter by category')}
+                value={activeStoreCat}
+                onChange={(e) =>
+                  handleSelectStoreCategory(e.target.value as StoreCategoryId)
+                }
+                className="w-full appearance-none pl-3.5 pr-9 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm font-medium text-[#1F243D] focus:outline-none focus:ring-2 focus:ring-[#2540C8] cursor-pointer"
+              >
+                <option value="all">{t('সকল ক্যাটাগরি', 'All Categories')}</option>
+                {STORE_CATEGORIES.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {lang === 'BN' ? cat.labelBn : cat.labelEn}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-4 h-4 text-[#5A5F76] pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+            </div>
+
+            <div className="relative lg:col-span-2">
+              <select
+                aria-label={t('সর্ট করুন', 'Sort ebooks')}
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as SortOption)}
+                className="w-full appearance-none pl-3.5 pr-9 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm font-medium text-[#1F243D] focus:outline-none focus:ring-2 focus:ring-[#2540C8] cursor-pointer"
+              >
+                <option value="popular">{t('জনপ্রিয়তা', 'Popularity')}</option>
+                <option value="latest">{t('সর্বশেষ', 'Latest')}</option>
+                <option value="price-asc">{t('দাম: কম থেকে বেশি', 'Price: Low to High')}</option>
+                <option value="price-desc">{t('দাম: বেশি থেকে কম', 'Price: High to Low')}</option>
+              </select>
+              <ChevronDown className="w-4 h-4 text-[#5A5F76] pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+            </div>
+
+            <div className="lg:col-span-2">
+              <button
+                type="submit"
+                className="w-full py-2.5 px-4 rounded-xl bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Search className="w-4 h-4" />
+                <span>{t('খুঁজুন', 'Search')}</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        {/* 4. Featured Ebooks Section */}
+        <section ref={catalogRef} className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#1E2557]">
+                {t('ফিচার্ড ই-বুকসমূহ', 'Featured Ebooks')}
+              </h2>
+              <p className="text-xs sm:text-sm text-[#5A5F76] mt-0.5 tabular-nums">
+                {t(
+                  `মোট ${filteredProducts.length}টি ই-বুক ও হ্যান্ডনোট দেখানো হচ্ছে`,
+                  `Showing ${filteredProducts.length} curated ebooks & handnotes`,
+                )}
+              </p>
+            </div>
+
+            {(query || activeStoreCat !== 'all') && (
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="px-3.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#FDF2F8] hover:text-[#C02080] hover:border-[#C02080]/40 text-xs font-semibold text-[#1E2557] transition-colors cursor-pointer"
+              >
+                {t('ফিল্টার রিসেট করুন', 'Reset Filters')}
+              </button>
+            )}
+          </div>
+
+          {filteredProducts.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-[#E2E8F0] p-12 text-center space-y-3">
+              <BookOpen className="w-10 h-10 text-[#2540C8] mx-auto" />
+              <p className="font-display text-base font-bold text-[#1E2557]">
+                {t(
+                  'আপনার সার্চ অনুযায়ী কোনো ই-বুক পাওয়া যায়নি',
+                  'No ebooks or handnotes matched your filter',
+                )}
+              </p>
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="px-4 py-2 rounded-xl bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-xs font-semibold cursor-pointer"
+              >
+                {t('সব ই-বুক দেখুন', 'View All Ebooks')}
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+              {filteredProducts.map((product) => (
+                <EbookProductCard
+                  key={product.id}
+                  product={product}
+                  wishlisted={wishlistedIds.includes(product.id)}
+                  onToggleWishlist={handleToggleWishlist}
+                  onAddToCart={onAddToCart}
+                  onOpenProduct={onOpenProduct}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* 5. Premium Membership Banner */}
+        <section className="rounded-3xl bg-gradient-to-r from-[#10153A] via-[#1E2557] to-[#2540C8] text-white p-6 sm:p-10 overflow-hidden shadow-md">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-8 space-y-4">
+              <div className="inline-flex items-center gap-2 text-xs font-bold text-[#F472B6] uppercase tracking-wider">
+                <Sparkles className="w-4 h-4" />
+                <span>{t('এক্সপোজ মেম্বারশিপ', 'Expose Membership')}</span>
+              </div>
+
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold leading-tight [text-wrap:balance]">
+                {t('এক্সপোজ প্রিমিয়ামে যুক্ত হোন', 'Go Premium with Expose')}
+              </h2>
+
+              <p className="text-sm sm:text-base text-slate-200 max-w-2xl">
+                {t(
+                  'আনলক করুন এক্সক্লুসিভ ই-বুক, মডেল টেস্ট এবং আরও অনেক প্রিমিয়াম সুবিধা!',
+                  'Unlock exclusive ebooks, mock tests and more!',
+                )}
+              </p>
+
+              <ul className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                {[
+                  t('আনলিমিটেড ডাউনলোড', 'Unlimited Downloads'),
+                  t('এক্সক্লুসিভ কনটেন্ট', 'Exclusive Content'),
+                  t('বিশেষ ডিসকাউন্ট', 'Special Discounts'),
+                ].map((benefit) => (
+                  <li key={benefit} className="flex items-center gap-2 text-xs sm:text-sm font-medium text-white">
+                    <span className="w-5 h-5 rounded-full bg-[#C02080] text-white flex items-center justify-center shrink-0">
+                      <Check className="w-3 h-3" />
+                    </span>
+                    <span>{benefit}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="pt-2 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setPremiumRequested(true)}
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#C02080] hover:bg-[#9E1667] text-white text-sm font-semibold transition-colors shadow-sm cursor-pointer whitespace-nowrap"
+                >
+                  <span>
+                    {premiumRequested
+                      ? t('প্রিমিয়াম আবেদন গৃহীত হয়েছে ✓', 'Premium Access Requested ✓')
+                      : t('প্রিমিয়াম অ্যাক্সেস নিন', 'Get Premium Access')}
+                  </span>
+                  {!premiumRequested && <ArrowRight className="w-4 h-4" />}
+                </button>
+                {premiumRequested && (
+                  <span className="text-xs text-[#FFF7E3] font-medium">
+                    {t(
+                      'এক্সপোজ প্রিমিয়াম লঞ্চের সাথে সাথেই আপনাকে ইমেইলে জানানো হবে।',
+                      'You are on the early-access list for Expose Premium.',
+                    )}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Right Illustration: Graduation Cap & Books */}
+            <div className="lg:col-span-4 flex justify-center lg:justify-end">
+              <div className="relative w-52 h-44 sm:w-60 sm:h-48 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-xs flex items-center justify-center p-6">
+                <svg
+                  viewBox="0 0 220 170"
+                  className="w-full h-full"
+                  aria-hidden="true"
+                >
+                  {/* Stacked books */}
+                  <rect x="34" y="114" width="152" height="22" rx="6" fill="#FFFFFF" opacity="0.95" />
+                  <rect x="44" y="119" width="24" height="12" rx="3" fill="#2540C8" />
+                  <rect x="48" y="88" width="136" height="22" rx="6" fill="#FFF7E3" />
+                  <rect x="58" y="93" width="22" height="12" rx="3" fill="#C02080" />
+                  {/* Graduation cap */}
+                  <polygon points="110,22 182,52 110,80 38,52" fill="#F472B6" />
+                  <path d="M68,64 L68,86 C68,94 152,94 152,86 L152,64 L110,80 Z" fill="#C02080" />
+                  <line x1="176" y1="54" x2="176" y2="86" stroke="#FFF7E3" strokeWidth="3.5" strokeLinecap="round" />
+                  <circle cx="176" cy="90" r="5" fill="#FFF7E3" />
+                  {/* Accent stars */}
+                  <circle cx="32" cy="40" r="3.5" fill="#FFF7E3" />
+                  <circle cx="188" cy="34" r="2.5" fill="#F472B6" />
+                </svg>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 6. Best Selling Ebooks (6 Compact Cards in 1 Row on Desktop) */}
+        <section className="space-y-5">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#1E2557]">
+              {t('বেস্ট সেলিং ই-বুকসমূহ', 'Best Selling Ebooks')}
+            </h2>
+            <button
+              type="button"
+              onClick={() => {
+                resetAllFilters();
+                scrollToCatalog();
+              }}
+              className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-[#2540C8] hover:text-[#C02080] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span>{t('সব দেখুন', 'View All')}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+            {bestSellingProducts.map((product) => (
+              <CompactBestSellerCard
+                key={`bestseller-${product.id}`}
+                product={product}
+                onOpenProduct={onOpenProduct}
+              />
+            ))}
+          </div>
+        </section>
+
+        {/* 7. Newsletter Section */}
+        <section className="rounded-3xl bg-gradient-to-r from-[#EBF4FD] via-[#F5F9FE] to-[#EAEFF7] border border-[#DCEBFA] p-6 sm:p-10">
+          <div className="max-w-3xl mx-auto text-center space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-white border border-[#DCEBFA] text-[#2540C8] flex items-center justify-center mx-auto shadow-xs">
+              <Mail className="w-6 h-6" />
+            </div>
+
+            <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#1E2557]">
+              {t('আমাদের নিউজলেটারে সাবস্ক্রাইব করুন', 'Subscribe to Our Newsletter')}
+            </h2>
+
+            <p className="text-xs sm:text-sm text-[#4B526E] max-w-xl mx-auto">
+              {t(
+                'সর্বশেষ ই-বুক, চাকরির বিজ্ঞপ্তি এবং পড়াশোনার টিপস সরাসরি আপনার ইনবক্সে পেতে সাবস্ক্রাইব করুন।',
+                'Get the latest ebooks, job circulars and study tips delivered to your inbox.',
+              )}
+            </p>
+
+            {subscribed ? (
+              <div className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold">
+                <Check className="w-4 h-4 text-emerald-600" />
+                <span>
+                  {t(
+                    'সাবস্ক্রাইব করার জন্য ধন্যবাদ! নতুন ই-বুক ও আপডেট দ্রুতই পাবেন।',
+                    'Subscribed! You will receive new ebook releases and study tips.',
+                  )}
+                </span>
+              </div>
+            ) : (
+              <form
+                onSubmit={handleNewsletter}
+                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 max-w-lg mx-auto pt-1"
+              >
+                <input
+                  type="email"
+                  required
+                  value={newsletterEmail}
+                  onChange={(e) => setNewsletterEmail(e.target.value)}
+                  placeholder={t('আপনার ইমেইল লিখুন', 'Enter your email address')}
+                  className="flex-1 px-4 py-3 rounded-xl bg-white border border-[#CBD5E1] text-sm text-[#1F243D] placeholder:text-[#5A5F76] focus:outline-none focus:ring-2 focus:ring-[#2540C8]"
+                />
+                <button
+                  type="submit"
+                  className="px-6 py-3 rounded-xl bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  {t('সাবস্ক্রাইব', 'Subscribe')}
+                </button>
+              </form>
+            )}
+          </div>
+        </section>
+      </main>
+    </div>
   );
 };
