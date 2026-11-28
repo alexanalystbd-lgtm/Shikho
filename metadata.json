@@ -1,0 +1,6 @@
+{
+  "name": "Expose — Educational Handnotes, PDFs & Job Circulars",
+  "description": "Educational platform for selling class-wise handnotes and PDF ebooks, publishing job and admission circulars, running online model tests, and exporting native Elementor Flexbox Container & UAE templates.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

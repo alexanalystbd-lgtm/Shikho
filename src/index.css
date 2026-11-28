@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "HK Grotesk";
+  src: local("HK Grotesk"), local("HKGrotesk-Regular"), local("Hanken Grotesk");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "HK Grotesk";
+  src: local("HK Grotesk SemiBold"), local("HKGrotesk-SemiBold"), local("Hanken Grotesk SemiBold");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "HK Grotesk";
+  src: local("HK Grotesk Bold"), local("HKGrotesk-Bold"), local("Hanken Grotesk Bold");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@layer base {
+  body,
+  p,
+  input,
+  button,
+  select,
+  textarea {
+    font-family: "Baloo Da 2", "DM Sans", "Noto Sans Bengali", sans-serif;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display,
+  .elementor-heading-title {
+    font-family: "Baloo Da 2", "HK Grotesk", "Hanken Grotesk", "Noto Sans Bengali", sans-serif;
+  }
+
+  header,
+  nav {
+    font-family: "DM Sans", "Baloo Da 2", "Noto Sans Bengali", sans-serif;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
