@@ -5,10 +5,6 @@ import {
   ChevronRight,
   Menu,
   X,
-  Facebook,
-  Youtube,
-  Send,
-  Globe,
 } from 'lucide-react';
 import { CategoryKey, PageId } from '../data/exposeData';
 import { MAIN_MENU_STRUCTURE, MenuSubItem, TopMenuItem } from '../data/menuStructure';
@@ -70,94 +66,6 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <div className="sticky top-0 z-40 shadow-xs">
-      {/* Top Dark Indigo/Navy Utility Strip */}
-      <div className="bg-[#10153A] text-white text-xs">
-        <div className="max-w-[1240px] mx-auto px-4 sm:px-6 h-8 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2 truncate">
-            <GraduationCap className="w-3.5 h-3.5 text-[#F472B6] shrink-0" />
-            <span className="font-medium tracking-wide truncate">
-              {t('আজই শিখুন। আগামী গড়ুন।', 'Learn Today. Achieve Tomorrow.')}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={() => triggerNav({ page: 'elementor-export' })}
-              className="hidden sm:inline hover:text-[#F472B6] transition-colors cursor-pointer"
-            >
-              {t('ওয়ার্ডপ্রেস / এলিমেন্টর', 'WP / Elementor')}
-            </button>
-            <span className="hidden sm:inline text-white/25">|</span>
-            <button
-              type="button"
-              onClick={() => triggerNav({ page: 'contact' })}
-              className="hover:text-[#F472B6] transition-colors cursor-pointer"
-            >
-              {t('সহায়তা', 'Help')}
-            </button>
-            <span className="text-white/25">|</span>
-            <button
-              type="button"
-              onClick={() => triggerNav({ page: 'contact' })}
-              className="hover:text-[#F472B6] transition-colors cursor-pointer"
-            >
-              {t('যোগাযোগ', 'Contact')}
-            </button>
-            <span className="hidden sm:inline text-white/25">|</span>
-            <span className="hidden md:inline text-slate-300">
-              {t('অনুসরণ করুন:', 'Follow Us:')}
-            </span>
-            <div className="hidden sm:flex items-center gap-1.5">
-              <a
-                href="#facebook"
-                onClick={(e) => {
-                  e.preventDefault();
-                  triggerNav({ page: 'contact' });
-                }}
-                aria-label="Facebook"
-                className="w-4 h-4 rounded-full bg-[#2540C8] hover:bg-[#C02080] text-white flex items-center justify-center transition-colors"
-              >
-                <Facebook className="w-2.5 h-2.5" />
-              </a>
-              <a
-                href="#youtube"
-                onClick={(e) => {
-                  e.preventDefault();
-                  triggerNav({ page: 'contact' });
-                }}
-                aria-label="YouTube"
-                className="w-4 h-4 rounded-full bg-[#C02080] hover:bg-[#9E1667] text-white flex items-center justify-center transition-colors"
-              >
-                <Youtube className="w-2.5 h-2.5" />
-              </a>
-              <a
-                href="#telegram"
-                onClick={(e) => {
-                  e.preventDefault();
-                  triggerNav({ page: 'contact' });
-                }}
-                aria-label="Telegram"
-                className="w-4 h-4 rounded-full bg-[#2A3BC4] hover:bg-[#C02080] text-white flex items-center justify-center transition-colors"
-              >
-                <Send className="w-2.5 h-2.5" />
-              </a>
-              <a
-                href="#website"
-                onClick={(e) => {
-                  e.preventDefault();
-                  triggerNav({ page: 'elementor-export' });
-                }}
-                aria-label="Portal"
-                className="w-4 h-4 rounded-full bg-[#304090] hover:bg-[#C02080] text-white flex items-center justify-center transition-colors"
-              >
-                <Globe className="w-2.5 h-2.5" />
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
-
       {/* Main White Header Bar */}
       <header className="bg-white border-b border-[#E5E8F5]">
         <div className="max-w-[1240px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
