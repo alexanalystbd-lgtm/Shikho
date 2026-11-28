@@ -1,6 +1,8 @@
 export type PageId =
   | 'home'
   | 'ebooks'
+  | 'academic'
+  | 'admission'
   | 'jobs'
   | 'model-test'
   | 'free-resources'
@@ -85,6 +87,7 @@ export interface QuizQuestion {
 
 export interface ModelTestSet {
   id: string;
+  categoryTag: 'ssc-hsc' | 'admission' | 'medical-eng' | 'job-prep' | 'english-gk';
   title: string;
   subtitle: string;
   durationMinutes: number;
@@ -462,6 +465,38 @@ export const INITIAL_CIRCULARS: CircularItem[] = [
       'Nationwide recruitment for Assistant Teacher positions in government primary schools across all divisions.',
     applyUrl: 'https://dpe.teletalk.com.bd',
   },
+  {
+    id: 'job-brac-private-2026',
+    kind: 'job',
+    title: 'BRAC Young Professionals & Management Trainee 2026',
+    organization: 'BRAC Bangladesh (Private / NGO)',
+    date: 'Nov 04, 2026',
+    deadline: 'Dec 16, 2026',
+    vacancies: '45 Posts',
+    location: 'Dhaka & Field Offices',
+    salaryOrSeats: 'BDT 42,000 – 55,000 / Month',
+    qualification: 'Bachelor / Masters in Economics, BBA, or Development Studies',
+    category: 'Private Jobs',
+    summary:
+      'Management trainee intake for recent graduates seeking leadership careers across social development, microfinance, and operations.',
+    applyUrl: 'https://careers.brac.net',
+  },
+  {
+    id: 'job-remote-edtech-2026',
+    kind: 'job',
+    title: 'Remote Academic Content Writer & Math Reviewer',
+    organization: 'Expose Digital Publishing (Remote)',
+    date: 'Nov 11, 2026',
+    deadline: 'Dec 28, 2026',
+    vacancies: '12 Posts',
+    location: 'Remote (Work from Home)',
+    salaryOrSeats: 'BDT 18,000 – 32,000 / Month',
+    qualification: 'Public University Honours / Studying 3rd-4th Year in Science or English',
+    category: 'Remote Jobs',
+    summary:
+      'Flexible remote opportunity creating SSC, HSC, and admission MCQ explanations and structured digital handnotes from home.',
+    applyUrl: 'https://expose-edu.com',
+  },
 ];
 
 export const FREE_RESOURCES: FreeResourceItem[] = [
@@ -525,11 +560,57 @@ export const FREE_RESOURCES: FreeResourceItem[] = [
       '150 Practice MCQs with Answer Key',
     ],
   },
+  {
+    id: 'free-english-ebook',
+    title: 'Free Ebook: 500 Essential Academic & Job Vocabulary',
+    category: 'Free Ebooks',
+    classLabel: 'Class 8–12 & Admission',
+    format: 'Free Ebook',
+    size: '2.7 MB',
+    downloads: 15890,
+    summary: 'Compact bilingual vocabulary ebook with synonyms, antonyms, prepositions, and sentence examples.',
+    contentPreview: [
+      '300 High-Frequency Admission & BCS Words',
+      '120 Appropriate Prepositions in Context',
+      '80 Common Idioms & Phrases with Bangla Meaning',
+    ],
+  },
+  {
+    id: 'free-ssc-suggestion',
+    title: 'SSC 2026 All Board Final Exam Suggestion Pack',
+    category: 'Exam Suggestions',
+    classLabel: 'Class 9–10 (SSC)',
+    format: 'PDF Guide',
+    size: '2.4 MB',
+    downloads: 26340,
+    summary: 'Starred chapter-by-chapter creative & MCQ suggestions curated from the last 7 years of board trends.',
+    contentPreview: [
+      'Physics, Chemistry, Biology & Higher Math Starred Topics',
+      'Bangla & English Essay / Paragraph Priority List',
+      'Time Allocation Blueprint for Board Exam Hall',
+    ],
+  },
+  {
+    id: 'free-admission-guideline',
+    title: 'Admission Preparation Roadmap & GPA Calculator Guide',
+    category: 'Admission Preparation Resources',
+    classLabel: 'University & Medical',
+    format: 'PDF Handbook',
+    size: '1.6 MB',
+    downloads: 13450,
+    summary: 'Complete guide to DU, GST, Medical, and BUET eligibility criteria, marks distribution, and 90-day study plan.',
+    contentPreview: [
+      'DU Ka/Kha/Ga & GST Unit Marks Breakdown',
+      'Medical 100-Mark MCQ + GPA Calculation Formula',
+      '90-Day Daily Revision Schedule Template',
+    ],
+  },
 ];
 
 export const MODEL_TESTS: ModelTestSet[] = [
   {
     id: 'test-ssc-hsc',
+    categoryTag: 'ssc-hsc',
     title: 'SSC & HSC Model Test',
     subtitle: 'Physics, Chemistry & General Math Quick Challenge',
     durationMinutes: 5,
@@ -574,6 +655,7 @@ export const MODEL_TESTS: ModelTestSet[] = [
   },
   {
     id: 'test-admission',
+    categoryTag: 'admission',
     title: 'University Admission Test',
     subtitle: 'English, Analytical & Science Admission Drill',
     durationMinutes: 5,
@@ -622,7 +704,53 @@ export const MODEL_TESTS: ModelTestSet[] = [
     ],
   },
   {
+    id: 'test-medical-eng',
+    categoryTag: 'medical-eng',
+    title: 'Medical & Engineering Admission Mock',
+    subtitle: 'Biology, Organic Chemistry & Calculus Rapid Sprint',
+    durationMinutes: 5,
+    totalMarks: 5,
+    questions: [
+      {
+        id: 'mq1',
+        question: 'Which blood group is known as the universal donor for red blood cells?',
+        options: ['AB+', 'O-', 'O+', 'A-'],
+        correctIndex: 1,
+        explanation: 'O-negative RBCs lack A, B, and Rh antigens, minimizing transfusion reactions.',
+      },
+      {
+        id: 'mq2',
+        question: 'What is the hybridization of carbon atoms in benzene (C₆H₆)?',
+        options: ['sp', 'sp²', 'sp³', 'dsp²'],
+        correctIndex: 1,
+        explanation: 'Each carbon in benzene forms 3 sigma bonds and 1 delocalized pi bond, giving sp² hybridization.',
+      },
+      {
+        id: 'mq3',
+        question: 'Evaluate ∫₀^(π/2) cos(x) dx:',
+        options: ['0', '1', '-1', 'π/2'],
+        correctIndex: 1,
+        explanation: 'The antiderivative is sin(x); sin(π/2) - sin(0) = 1 - 0 = 1.',
+      },
+      {
+        id: 'mq4',
+        question: 'Which vitamin deficiency causes scurvy?',
+        options: ['Vitamin A', 'Vitamin B12', 'Vitamin C', 'Vitamin D'],
+        correctIndex: 2,
+        explanation: 'Vitamin C (ascorbic acid) is essential for collagen synthesis; deficiency causes scurvy.',
+      },
+      {
+        id: 'mq5',
+        question: 'Two resistors of 6 Ω and 3 Ω are connected in parallel. Equivalent resistance is:',
+        options: ['9 Ω', '4.5 Ω', '2 Ω', '1.5 Ω'],
+        correctIndex: 2,
+        explanation: 'R_eq = (6 × 3) / (6 + 3) = 18 / 9 = 2 Ω.',
+      },
+    ],
+  },
+  {
     id: 'test-bcs',
+    categoryTag: 'job-prep',
     title: 'BCS & Bank Job Test',
     subtitle: 'Bangladesh Affairs, ICT & Mental Ability Mock',
     durationMinutes: 5,
@@ -662,6 +790,56 @@ export const MODEL_TESTS: ModelTestSet[] = [
         options: ['৳320', '৳340', '৳350', '৳360'],
         correctIndex: 1,
         explanation: '15% of 400 = 60, so selling price = 400 - 60 = ৳340.',
+      },
+    ],
+  },
+  {
+    id: 'test-english-gk',
+    categoryTag: 'english-gk',
+    title: 'English & General Knowledge Challenge',
+    subtitle: 'Grammar, Vocabulary & Current Affairs Drill',
+    durationMinutes: 5,
+    totalMarks: 5,
+    questions: [
+      {
+        id: 'eq1',
+        question: 'He is good ___ mathematics.',
+        options: ['in', 'at', 'on', 'with'],
+        correctIndex: 1,
+        explanation: 'The correct preposition with "good" indicating skill or proficiency is "at".',
+      },
+      {
+        id: 'eq2',
+        question: 'Which river enters Bangladesh as the Jamuna?',
+        options: ['Padma', 'Brahmaputra', 'Meghna', 'Teesta'],
+        correctIndex: 1,
+        explanation: 'The main distributary channel of the Brahmaputra River in Bangladesh is known as the Jamuna.',
+      },
+      {
+        id: 'eq3',
+        question: 'Identify the passive form of: "She wrote a letter."',
+        options: [
+          'A letter is written by her.',
+          'A letter was written by her.',
+          'A letter has been written by her.',
+          'A letter was being written by her.',
+        ],
+        correctIndex: 1,
+        explanation: 'Simple past active converts to "was/were + past participle" in passive voice.',
+      },
+      {
+        id: 'eq4',
+        question: 'Where is the headquarters of UNESCO located?',
+        options: ['Geneva', 'New York', 'Paris', 'Vienna'],
+        correctIndex: 2,
+        explanation: 'UNESCO is headquartered at Place de Fontenoy in Paris, France.',
+      },
+      {
+        id: 'eq5',
+        question: 'What does the idiom "Once in a blue moon" mean?',
+        options: ['Every night', 'Very rarely', 'Suddenly', 'Forever'],
+        correctIndex: 1,
+        explanation: '"Once in a blue moon" means something that happens very rarely.',
       },
     ],
   },

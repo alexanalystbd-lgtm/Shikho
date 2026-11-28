@@ -102,12 +102,12 @@ export const Footer: React.FC<FooterProps> = ({
               </button>
             </li>
             <li>
-              <button type="button" onClick={() => onSelectCategory('school')} className="hover:text-[#C02080] cursor-pointer">
+              <button type="button" onClick={() => go('academic')} className="hover:text-[#C02080] cursor-pointer">
                 {t('একাডেমিক', 'Academic')}
               </button>
             </li>
             <li>
-              <button type="button" onClick={() => onSelectCategory('university')} className="hover:text-[#C02080] cursor-pointer">
+              <button type="button" onClick={() => go('admission')} className="hover:text-[#C02080] cursor-pointer">
                 {t('এডমিশন', 'Admission')}
               </button>
             </li>

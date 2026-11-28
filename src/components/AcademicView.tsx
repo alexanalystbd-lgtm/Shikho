@@ -1,0 +1,638 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  BookOpen,
+  GraduationCap,
+  FlaskConical,
+  Landmark,
+  Briefcase,
+  CheckCircle2,
+  ShoppingCart,
+  ArrowRight,
+  ClipboardCheck,
+  FileText,
+  Layers,
+  Sparkles,
+} from 'lucide-react';
+import {
+  PageId,
+  PRODUCTS,
+  ProductItem,
+} from '../data/exposeData';
+import { useLanguage } from '../i18n/LanguageContext';
+
+export type AcademicClassId =
+  | 'class-6'
+  | 'class-7'
+  | 'class-8'
+  | 'class-9'
+  | 'class-10'
+  | 'class-11'
+  | 'class-12'
+  | 'ssc'
+  | 'hsc';
+
+export type AcademicStreamId = 'all' | 'science' | 'humanities' | 'business';
+
+interface AcademicViewProps {
+  initialSelection?: string;
+  onAddToCart: (product: ProductItem) => void;
+  onOpenProduct: (product: ProductItem) => void;
+  onNavigate: (page: PageId) => void;
+}
+
+interface ClassOption {
+  id: AcademicClassId;
+  bn: string;
+  en: string;
+  level: 'junior' | 'secondary' | 'higher';
+  hasStreams: boolean;
+}
+
+const CLASS_OPTIONS: ClassOption[] = [
+  { id: 'class-6', bn: '৬ষ্ঠ শ্রেণি', en: 'Class 6', level: 'junior', hasStreams: false },
+  { id: 'class-7', bn: '৭ম শ্রেণি', en: 'Class 7', level: 'junior', hasStreams: false },
+  { id: 'class-8', bn: '৮ম শ্রেণি', en: 'Class 8', level: 'junior', hasStreams: false },
+  { id: 'class-9', bn: '৯ম শ্রেণি', en: 'Class 9', level: 'secondary', hasStreams: true },
+  { id: 'class-10', bn: '১০ম শ্রেণি', en: 'Class 10', level: 'secondary', hasStreams: true },
+  { id: 'class-11', bn: '১১শ শ্রেণি', en: 'Class 11', level: 'higher', hasStreams: true },
+  { id: 'class-12', bn: '১২শ শ্রেণি', en: 'Class 12', level: 'higher', hasStreams: true },
+  { id: 'ssc', bn: 'এসএসসি প্রস্তুতি', en: 'SSC Prep', level: 'secondary', hasStreams: true },
+  { id: 'hsc', bn: 'এইচএসসি প্রস্তুতি', en: 'HSC Prep', level: 'higher', hasStreams: true },
+];
+
+interface SubjectCardItem {
+  nameBn: string;
+  nameEn: string;
+  topicsBn: string;
+  topicsEn: string;
+  tagBn: string;
+  tagEn: string;
+  accent: string;
+}
+
+function parseInitialSelection(raw?: string): {
+  cls: AcademicClassId;
+  stream: AcademicStreamId;
+} {
+  if (!raw) return { cls: 'class-10', stream: 'all' };
+  const [clsPart, streamPart] = raw.toLowerCase().split(':');
+  const validClass = CLASS_OPTIONS.find((c) => c.id === clsPart)?.id || 'class-10';
+  const validStream: AcademicStreamId =
+    streamPart === 'science' || streamPart === 'humanities' || streamPart === 'business'
+      ? streamPart
+      : 'all';
+  return { cls: validClass, stream: validStream };
+}
+
+export const AcademicView: React.FC<AcademicViewProps> = ({
+  initialSelection,
+  onAddToCart,
+  onOpenProduct,
+  onNavigate,
+}) => {
+  const { lang, t } = useLanguage();
+  const parsed = useMemo(() => parseInitialSelection(initialSelection), [initialSelection]);
+
+  const [selectedClass, setSelectedClass] = useState<AcademicClassId>(parsed.cls);
+  const [selectedStream, setSelectedStream] = useState<AcademicStreamId>(parsed.stream);
+  const subjectsRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const next = parseInitialSelection(initialSelection);
+    setSelectedClass(next.cls);
+    setSelectedStream(next.stream);
+  }, [initialSelection]);
+
+  const activeClassInfo =
+    CLASS_OPTIONS.find((c) => c.id === selectedClass) || CLASS_OPTIONS[4];
+
+  const subjectsForSelection = useMemo((): SubjectCardItem[] => {
+    if (activeClassInfo.level === 'junior') {
+      return [
+        {
+          nameBn: 'সাধারণ গণিত',
+          nameEn: 'Mathematics',
+          topicsBn: 'পাটিগণিত, বীজগণিতীয় রাশি, জ্যামিতি ও উপপাদ্য সমাধান',
+          topicsEn: 'Arithmetic, algebraic expressions, geometry theorems & drills',
+          tagBn: 'NCTB বোর্ড বই',
+          tagEn: 'NCTB Aligned',
+          accent: 'bg-[#EFF6FF] text-[#2563EB]',
+        },
+        {
+          nameBn: 'বিজ্ঞান ও প্রযুক্তি',
+          nameEn: 'Science & Tech',
+          topicsBn: 'কোষ বিভাজন, রাসায়নিক বিক্রিয়া, বল ও আলোর প্রতিফলন',
+          topicsEn: 'Cell division, chemical reactions, motion & light optics',
+          tagBn: 'ডায়াগ্রাম নোট',
+          tagEn: 'Visual Diagrams',
+          accent: 'bg-[#F0FDF4] text-[#16A34A]',
+        },
+        {
+          nameBn: 'ইংরেজি ১ম ও ২য় পত্র',
+          nameEn: 'English 1st & 2nd Paper',
+          topicsBn: 'Grammar foundation, Seen/Unseen passage ও Paragraph writing',
+          topicsEn: 'Grammar foundation, reading comprehension & guided writing',
+          tagBn: 'গ্রামার প্র্যাকটিস',
+          tagEn: 'Grammar Drill',
+          accent: 'bg-[#FDF2F8] text-[#C02080]',
+        },
+        {
+          nameBn: 'বাংলা ও আইসিটি',
+          nameEn: 'Bangla & ICT',
+          topicsBn: 'গদ্য-পদ্য সৃজনশীল, ব্যাকরণ ও ডিজিটাল লিটারেসি কুইজ',
+          topicsEn: 'Literature CQ notes, Bangla grammar & foundational ICT',
+          tagBn: 'এমসিকিউ ব্যাংক',
+          tagEn: 'MCQ Bank',
+          accent: 'bg-[#F5F3FF] text-[#7C3AED]',
+        },
+      ];
+    }
+
+    if (selectedStream === 'humanities') {
+      return [
+        {
+          nameBn: 'ইতিহাস ও বিশ্বসভ্যতা',
+          nameEn: 'History & Civilization',
+          topicsBn: 'মুক্তিযুদ্ধের ইতিহাস, প্রাচীন বাংলা ও আন্তর্জাতিক ঘটনাপ্রবাহ',
+          topicsEn: 'Liberation war timeline, Bengal history & world civilizations',
+          tagBn: 'টাইমলাইন চার্ট',
+          tagEn: 'Timeline Notes',
+          accent: 'bg-[#FFFBEB] text-[#D97706]',
+        },
+        {
+          nameBn: 'পৌরনীতি ও সুশাসন',
+          nameEn: 'Civics & Good Governance',
+          topicsBn: 'সংবিধান, মৌলিক অধিকার, প্রশাসন কাঠামো ও নাগরিকত্ব',
+          topicsEn: 'Constitution, fundamental rights & governance frameworks',
+          tagBn: 'বোর্ড সৃজনশীল',
+          tagEn: 'Board CQ',
+          accent: 'bg-[#EFF6FF] text-[#2563EB]',
+        },
+        {
+          nameBn: 'অর্থনীতি ও যুক্তিবিদ্যা',
+          nameEn: 'Economics & Logic',
+          topicsBn: 'চাহিদা-যোগান সূচি, জাতীয় আয়, গ্রাফ ও বিশ্লেষণমূলক প্রশ্ন',
+          topicsEn: 'Supply-demand curves, national income & analytical questions',
+          tagBn: 'গ্রাফ ও সূত্র',
+          tagEn: 'Graphs & Key',
+          accent: 'bg-[#F0FDF4] text-[#16A34A]',
+        },
+        {
+          nameBn: 'বাংলা, ইংরেজি ও আইসিটি',
+          nameEn: 'Compulsory Bangla, English & ICT',
+          topicsBn: 'সব বিভাগের আবশ্যিক বিষয়ের বোর্ড প্রশ্ন ও শর্ট সাজেশন',
+          topicsEn: 'Core compulsory board CQ, grammar rules & ICT logic gates',
+          tagBn: 'আবশ্যিক',
+          tagEn: 'Compulsory',
+          accent: 'bg-[#FDF2F8] text-[#C02080]',
+        },
+      ];
+    }
+
+    if (selectedStream === 'business') {
+      return [
+        {
+          nameBn: 'হিসাববিজ্ঞান',
+          nameEn: 'Accounting',
+          topicsBn: 'জাবেদা, খতিয়ান, রেওয়ামিল, আর্থিক বিবরণী ও নগদ প্রবাহ',
+          topicsEn: 'Journal, ledger, trial balance, financial statements & cash flow',
+          tagBn: 'অঙ্ক সমাধান',
+          tagEn: 'Solved Ledgers',
+          accent: 'bg-[#F0FDFA] text-[#0D9488]',
+        },
+        {
+          nameBn: 'ফিন্যান্স, ব্যাংকিং ও বিমা',
+          nameEn: 'Finance, Banking & Insurance',
+          topicsBn: 'অর্থের সময়মূল্য, মূলধন ব্যয়, ঝুঁকি ও ব্যাংকিং নীতিমালা',
+          topicsEn: 'Time value of money, cost of capital, risk & central banking',
+          tagBn: 'ফর্মুলা শিট',
+          tagEn: 'Formula Sheet',
+          accent: 'bg-[#EFF6FF] text-[#2563EB]',
+        },
+        {
+          nameBn: 'ব্যবসায় সংগঠন ও ব্যবস্থাপনা',
+          nameEn: 'Business Organization & Management',
+          topicsBn: 'ব্যবসায়ের ধরন, অংশীদারিত্ব, নেতৃত্ব ও নিয়ন্ত্রণ প্রক্রিয়া',
+          topicsEn: 'Business structures, joint stock, leadership & management',
+          tagBn: 'সৃজনশীল ব্যাংক',
+          tagEn: 'CQ Bank',
+          accent: 'bg-[#FFFBEB] text-[#D97706]',
+        },
+        {
+          nameBn: 'উৎপাদন ব্যবস্থাপনা ও আইসিটি',
+          nameEn: 'Marketing, Production & ICT',
+          topicsBn: 'বিপণন মিশ্রণ, বণ্টন প্রণালি এবং আইসিটি ডেটাবেস-HTML',
+          topicsEn: 'Marketing mix, distribution channels & ICT HTML/Database',
+          tagBn: 'বোর্ড সাজেশন',
+          tagEn: 'Board Tips',
+          accent: 'bg-[#FDF2F8] text-[#C02080]',
+        },
+      ];
+    }
+
+    // Default Science / All for Secondary & Higher Secondary
+    const isHsc = activeClassInfo.level === 'higher';
+    return [
+      {
+        nameBn: isHsc ? 'পদার্থবিজ্ঞান ১ম ও ২য় পত্র' : 'পদার্থবিজ্ঞান (SSC)',
+        nameEn: isHsc ? 'HSC Physics 1st & 2nd' : 'SSC Physics',
+        topicsBn: 'ভেক্টর, গতিবিদ্যা, কাজ-শক্তি, তাপগতিবিদ্যা ও আধুনিক পদার্থবিজ্ঞান',
+        topicsEn: 'Vectors, dynamics, work-energy, thermodynamics & optics formulas',
+        tagBn: 'হ্যান্ডনোট',
+        tagEn: 'Handnote',
+        accent: 'bg-[#EFF6FF] text-[#2563EB]',
+      },
+      {
+        nameBn: isHsc ? 'উচ্চতর গণিত (ক্যালকুলাস ও ভেক্টর)' : 'সাধারণ ও উচ্চতর গণিত',
+        nameEn: isHsc ? 'HSC Higher Math' : 'SSC General & Higher Math',
+        topicsBn: 'ত্রিকোণমিতি, কনিক্স, অন্তরীকরণ, যোগজীকরণ ও জ্যামিতি উপপাদ্য',
+        topicsEn: 'Trigonometry, conics, calculus, geometry proofs & board CQs',
+        tagBn: 'সমাধান ব্যাংক',
+        tagEn: 'Worked Proofs',
+        accent: 'bg-[#F5F3FF] text-[#7C3AED]',
+      },
+      {
+        nameBn: isHsc ? 'রসায়ন ও জীববিজ্ঞান' : 'রসায়ন ও জীববিজ্ঞান (SSC)',
+        nameEn: 'Chemistry & Biology',
+        topicsBn: 'জৈব রসায়ন, পরিমাণগত রসায়ন, উদ্ভিদবিজ্ঞান ও মানব শারীরতত্ত্ব',
+        topicsEn: 'Organic chemistry maps, stoichiometry & labeled biology notes',
+        tagBn: 'রিঅ্যাকশন ম্যাপ',
+        tagEn: 'Concept Maps',
+        accent: 'bg-[#F0FDF4] text-[#16A34A]',
+      },
+      {
+        nameBn: 'বাংলা, ইংরেজি ও আইসিটি',
+        nameEn: 'Bangla, English & ICT',
+        topicsBn: 'লজিক গেট, সংখ্যা পদ্ধতি, এইচটিএমএল এবং ইংরেজি গ্রামার মাস্টারি',
+        topicsEn: 'Number systems, logic gates, HTML & high-yield English grammar',
+        tagBn: 'বোর্ড আবশ্যিক',
+        tagEn: 'Core Subjects',
+        accent: 'bg-[#FDF2F8] text-[#C02080]',
+      },
+    ];
+  }, [activeClassInfo.level, selectedStream]);
+
+  const recommendedProducts = useMemo(() => {
+    const targetCategory =
+      activeClassInfo.level === 'higher' ? 'college' : 'school';
+
+    const matched = PRODUCTS.filter((p) => {
+      if (selectedClass === 'class-8') {
+        return p.category === 'school';
+      }
+      if (targetCategory === 'college') {
+        return p.category === 'college' || p.id === 'english-grammar-handbook';
+      }
+      return p.category === 'school' || p.id === 'hsc-physics-master';
+    });
+
+    return matched.slice(0, 4);
+  }, [activeClassInfo.level, selectedClass]);
+
+  return (
+    <div className="bg-[#F8FAFC] overflow-x-hidden">
+      {/* 1. Compact Sky-Blue Academic Hero Banner */}
+      <section className="bg-gradient-to-br from-[#EBF4FD] via-[#D5E9FC] to-[#F5F9FE] border-b border-[#E2ECF7]">
+        <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-7 sm:py-9 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div className="lg:col-span-7 space-y-3">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-[#DCEBFA] text-xs font-bold text-[#C02080]">
+              <GraduationCap className="w-3.5 h-3.5 text-[#C02080]" />
+              <span>{t('একাডেমিক ক্লাসরুম (৬ষ্ঠ – ১২শ শ্রেণি)', 'Academic Hub · Class 6 to 12 & SSC/HSC')}</span>
+            </div>
+
+            <h1 className="font-display text-2xl sm:text-[34px] font-extrabold text-[#1E2557] tracking-tight leading-[1.15] [text-wrap:balance]">
+              {t(
+                '৬ষ্ঠ থেকে দ্বাদশ শ্রেণির সম্পূর্ণ একাডেমিক ও বোর্ড প্রস্তুতি',
+                'Complete Academic Notes & Board Prep for Class 6–12',
+              )}
+            </h1>
+
+            <p className="text-sm text-[#4B526E] max-w-xl leading-relaxed">
+              {t(
+                'বিজ্ঞান, মানবিক ও ব্যবসায় শিক্ষা বিভাগের প্রতিটি শ্রেণির এনসিটিবি পাঠ্যবই ভিত্তিক হ্যান্ডনোট, সূত্রের শিট, সৃজনশীল সমাধান এবং এসএসসি-এইচএসসি মডেল টেস্ট এক প্ল্যাটফর্মেই।',
+                'Structured NCTB chapter guides, stream-wise handnotes for Science, Humanities & Business Studies, board CQ banks, and SSC/HSC mock exams in one place.',
+              )}
+            </p>
+
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() =>
+                  subjectsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                }
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <BookOpen className="w-4 h-4" />
+                <span>{t('শ্রেণি ও বিষয় দেখুন', 'Explore Class Subjects')}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('model-test')}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-[#C02080] text-[#C02080] hover:text-white border border-[#C02080] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <ClipboardCheck className="w-4 h-4" />
+                <span>{t('এসএসসি/এইচএসসি মডেল টেস্ট', 'SSC / HSC Model Test')}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5">
+            <div className="rounded-2xl bg-white/95 border border-[#DCEBFA] shadow-md p-5 space-y-4">
+              <div className="flex items-center justify-between border-b border-[#ECEEF6] pb-3">
+                <div>
+                  <p className="text-[11px] font-bold text-[#2540C8] uppercase tracking-wider">
+                    {t('সক্রিয় শ্রেণি নির্বাচিত', 'Selected Curriculum')}
+                  </p>
+                  <p className="font-display text-lg font-extrabold text-[#1E2557]">
+                    {lang === 'BN' ? activeClassInfo.bn : activeClassInfo.en}
+                  </p>
+                </div>
+                <span className="w-10 h-10 rounded-xl bg-[#EBF4FD] text-[#2540C8] flex items-center justify-center">
+                  <Layers className="w-5 h-5" />
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2.5 text-center">
+                {[
+                  {
+                    value: '৬–১২',
+                    valueEn: '6–12',
+                    label: t('সকল শ্রেণি', 'All Classes'),
+                  },
+                  {
+                    value: '৩টি',
+                    valueEn: '3 Streams',
+                    label: t('বিভাগ কভারেজ', 'Study Tracks'),
+                  },
+                  {
+                    value: '১০০%',
+                    valueEn: '100%',
+                    label: t('NCTB সিলেবাস', 'NCTB Syllabus'),
+                  },
+                ].map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="rounded-xl bg-[#F4F5FA] p-3 border border-[#E5E8F5]"
+                  >
+                    <p className="font-display text-base font-extrabold text-[#233488] tabular-nums">
+                      {lang === 'BN' ? stat.value : stat.valueEn}
+                    </p>
+                    <p className="text-[11px] font-medium text-[#5A5F76] mt-0.5">
+                      {stat.label}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <main className="max-w-[1240px] mx-auto px-4 sm:px-6 py-10 space-y-12">
+        {/* 2. Interactive Class & Stream Selector */}
+        <section ref={subjectsRef} className="space-y-5">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold text-[#C02080] uppercase tracking-wider">
+                {t('শ্রেণি নির্বাচন করুন', 'Select Your Class')}
+              </p>
+              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#1E2557] mt-0.5">
+                {t('শ্রেণি ও বিভাগ ভিত্তিক পাঠ্যসূচি', 'Class & Stream Curriculum Breakdown')}
+              </h2>
+            </div>
+
+            {activeClassInfo.hasStreams && (
+              <div className="inline-flex flex-wrap items-center gap-1.5 p-1 bg-white border border-[#E2E8F0] rounded-xl">
+                {[
+                  { id: 'all' as const, bn: 'সব বিভাগ', en: 'All Streams', icon: Layers },
+                  { id: 'science' as const, bn: 'বিজ্ঞান', en: 'Science', icon: FlaskConical },
+                  { id: 'humanities' as const, bn: 'মানবিক', en: 'Humanities', icon: Landmark },
+                  { id: 'business' as const, bn: 'ব্যবসায় শিক্ষা', en: 'Business Studies', icon: Briefcase },
+                ].map(({ id, bn, en, icon: Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setSelectedStream(id)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      selectedStream === id
+                        ? 'bg-[#2540C8] text-white shadow-xs'
+                        : 'text-[#4B526E] hover:text-[#1E2557] hover:bg-[#F4F5FA]'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{lang === 'BN' ? bn : en}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Class Pills Strip */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-2">
+            {CLASS_OPTIONS.map((cls) => {
+              const active = selectedClass === cls.id;
+              return (
+                <button
+                  key={cls.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedClass(cls.id);
+                    if (!cls.hasStreams) setSelectedStream('all');
+                  }}
+                  className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                    active
+                      ? 'bg-[#2540C8] border-[#2540C8] text-white shadow-sm'
+                      : 'bg-white border-[#E2E8F0] text-[#1E2557] hover:border-[#2540C8]/40 hover:bg-[#EBF4FD]'
+                  }`}
+                >
+                  {lang === 'BN' ? cls.bn : cls.en}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Dynamic Subject Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {subjectsForSelection.map((subj) => (
+              <article
+                key={subj.nameEn}
+                className="bg-white rounded-2xl border border-[#E2E8F0] p-5 hover:shadow-md hover:border-[#2540C8]/30 transition-all flex flex-col justify-between gap-4"
+              >
+                <div className="space-y-2.5">
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold ${subj.accent}`}
+                  >
+                    <BookOpen className="w-3.5 h-3.5" />
+                    <span>{lang === 'BN' ? subj.tagBn : subj.tagEn}</span>
+                  </span>
+
+                  <h3 className="font-display text-base font-bold text-[#1E2557] leading-snug">
+                    {lang === 'BN' ? subj.nameBn : subj.nameEn}
+                  </h3>
+
+                  <p className="text-xs text-[#5A5F76] leading-relaxed">
+                    {lang === 'BN' ? subj.topicsBn : subj.topicsEn}
+                  </p>
+                </div>
+
+                <div className="pt-3 border-t border-[#ECEEF6] flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('free-resources')}
+                    className="text-xs font-semibold text-[#2540C8] hover:text-[#C02080] inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    <span>{t('ফ্রি সিলেবাস', 'Free Syllabus')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('model-test')}
+                    className="text-xs font-semibold text-[#5A5F76] hover:text-[#2540C8] cursor-pointer"
+                  >
+                    {t('কুইজ →', 'Quiz →')}
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* 3. Recommended Academic Handnotes & Ebooks */}
+        <section className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#1E2557]">
+                {t(
+                  `${activeClassInfo.bn}-এর জন্য সেরা ই-বুক ও হ্যান্ডনোট`,
+                  `Recommended Handnotes & Ebooks for ${activeClassInfo.en}`,
+                )}
+              </h2>
+              <p className="text-xs sm:text-sm text-[#5A5F76] mt-0.5">
+                {t(
+                  'বোর্ড পরীক্ষার সৃজনশীল (CQ) ও বহুনির্বাচনি (MCQ) প্রস্তুতির জন্য বিশেষভাবে সংকলিত',
+                  'Curated digital study packs with diagrams, worked formulas, and board question banks',
+                )}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('ebooks')}
+              className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-[#2540C8] hover:text-[#C02080] cursor-pointer"
+            >
+              <span>{t('সব ই-বুক দেখুন', 'Browse Full Store')}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {recommendedProducts.map((product) => (
+              <article
+                key={product.id}
+                className="group bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden hover:shadow-lg hover:-translate-y-0.5 transition-all flex flex-col"
+              >
+                <button
+                  type="button"
+                  onClick={() => onOpenProduct(product)}
+                  className="bg-[#F4F5FA] p-4 aspect-[4/3.6] flex items-center justify-center cursor-pointer"
+                >
+                  <img
+                    src={product.image}
+                    alt={product.title}
+                    referrerPolicy="no-referrer"
+                    className="h-full w-auto object-contain rounded-md shadow-xs group-hover:scale-[1.03] transition-transform"
+                  />
+                </button>
+
+                <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                  <div>
+                    <p className="text-[11px] font-semibold text-[#C02080]">
+                      {product.type} · {product.classLabel}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => onOpenProduct(product)}
+                      className="text-left block w-full cursor-pointer mt-1"
+                    >
+                      <h3 className="font-display text-sm sm:text-base font-bold text-[#1E2557] group-hover:text-[#2540C8] line-clamp-2">
+                        {product.title}
+                      </h3>
+                    </button>
+                    <p className="text-xs text-[#5A5F76] mt-1 tabular-nums">
+                      {product.pages} {t('পৃষ্ঠা', 'pages')} · {product.fileSize}
+                    </p>
+                  </div>
+
+                  <div className="space-y-2.5 pt-2 border-t border-[#ECEEF6]">
+                    <div className="flex items-baseline gap-2 tabular-nums">
+                      <span className="text-base font-extrabold text-[#2540C8]">
+                        ৳{product.price}
+                      </span>
+                      <span className="text-xs text-[#5A5F76]/70 line-through">
+                        ৳{product.originalPrice}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onAddToCart(product)}
+                      className="w-full py-2.5 px-3 rounded-xl bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <ShoppingCart className="w-3.5 h-3.5" />
+                      <span>{t('কার্টে যোগ করুন', 'Add to Cart')}</span>
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* 4. Warm Cream SSC & HSC Resource Strip */}
+        <section className="rounded-3xl bg-[#FFF7E3] border border-[#F4E5BD] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-2 max-w-2xl">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#C02080] uppercase tracking-wider">
+              <Sparkles className="w-4 h-4" />
+              <span>{t('বোর্ড পরীক্ষা ২০২৬ প্রস্তুতি প্যাক', 'Board Exam 2026 Readiness')}</span>
+            </div>
+            <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#1E2557]">
+              {t(
+                'বিনামূল্যে সংক্ষিপ্ত সিলেবাস, ফর্মুলা শিট ও সাজেশন ডাউনলোড করুন',
+                'Get Free Short Syllabi, Formula Sheets & Final Board Suggestions',
+              )}
+            </h2>
+            <div className="flex flex-wrap gap-x-5 gap-y-1.5 pt-1 text-xs font-semibold text-[#4B526E]">
+              {[
+                t('এসএসসি ও এইচএসসি শর্ট সিলেবাস', 'SSC & HSC Short Syllabus'),
+                t('সকল অধ্যায়ের সূত্রের শিট', 'Chapter Formula Sheets'),
+                t('বিগত ৭ বছরের বোর্ড প্রশ্ন', '7 Years Board Questions'),
+              ].map((item) => (
+                <span key={item} className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-[#16A34A]" />
+                  <span>{item}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => onNavigate('free-resources')}
+              className="px-5 py-3 rounded-xl bg-[#233488] hover:bg-[#1E2557] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              {t('ফ্রি রিসোর্স দেখুন', 'Open Free Resources')}
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('model-test')}
+              className="px-5 py-3 rounded-xl bg-[#C02080] hover:bg-[#9E1667] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              {t('অনলাইন পরীক্ষা দিন', 'Take Live Test')}
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+};

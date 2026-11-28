@@ -11,6 +11,8 @@ import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { HomeView } from './components/HomeView';
 import { EbooksView } from './components/EbooksView';
+import { AcademicView } from './components/AcademicView';
+import { AdmissionView } from './components/AdmissionView';
 import { JobCircularsView } from './components/JobCircularsView';
 import { ModelTestView } from './components/ModelTestView';
 import { FreeResourcesView } from './components/FreeResourcesView';
@@ -185,6 +187,28 @@ function AppContent() {
           />
         )}
 
+        {currentPage === 'academic' && (
+          <AcademicView
+            key={searchQuery}
+            initialSelection={searchQuery}
+            onAddToCart={handleAddToCart}
+            onOpenProduct={setPreviewProduct}
+            onNavigate={setCurrentPage}
+          />
+        )}
+
+        {currentPage === 'admission' && (
+          <AdmissionView
+            key={searchQuery}
+            circulars={circulars}
+            initialFocus={searchQuery}
+            onAddToCart={handleAddToCart}
+            onOpenProduct={setPreviewProduct}
+            onOpenCircular={setActiveCircular}
+            onNavigate={setCurrentPage}
+          />
+        )}
+
         {currentPage === 'jobs' && (
           <JobCircularsView
             key={searchQuery}
@@ -192,12 +216,21 @@ function AppContent() {
             onAddCircular={handleAddCircular}
             onOpenCircular={setActiveCircular}
             initialSearch={searchQuery}
+            onNavigate={setCurrentPage}
           />
         )}
 
-        {currentPage === 'model-test' && <ModelTestView />}
+        {currentPage === 'model-test' && (
+          <ModelTestView key={searchQuery} initialFilter={searchQuery} />
+        )}
 
-        {currentPage === 'free-resources' && <FreeResourcesView />}
+        {currentPage === 'free-resources' && (
+          <FreeResourcesView
+            key={searchQuery}
+            initialCategory={searchQuery}
+            onNavigate={setCurrentPage}
+          />
+        )}
 
         {currentPage === 'contact' && <ContactView />}
 

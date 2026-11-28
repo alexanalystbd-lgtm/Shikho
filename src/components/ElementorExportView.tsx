@@ -36,24 +36,28 @@ export const ElementorExportView: React.FC = () => {
   };
 
   return (
-    <main className="max-w-[1240px] mx-auto px-4 sm:px-6 py-10 space-y-8">
-      <div className="pb-6 border-b border-slate-200 space-y-2">
-        <p className="text-xs font-semibold text-[#2540C8] uppercase tracking-wider">
-          {t('ওয়ার্ডপ্রেস · এলিমেন্টর প্রো · UAE', 'WordPress · Elementor Pro · UAE')}
-        </p>
-        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1F243D]">
-          {t(
-            'এলিমেন্টর ফ্লেক্সবক্স কন্টেইনার ও UAE টেমপ্লেট এক্সপোর্ট',
-            'Elementor Flexbox Container & UAE Template Export',
-          )}
-        </h1>
-        <p className="text-sm text-[#5A5F76] max-w-3xl">
-          {t(
-            'এক্সপোজ হোমপেজ, UAE হেডার, UAE ফুটার, চাকরির বিজ্ঞপ্তি পেজ এবং যোগাযোগ পেজের জন্য ইমপোর্ট-রেডি এলিমেন্টর JSON টেমপ্লেট ডাউনলোড করুন। সম্পূর্ণ নেটিভ ফ্লেক্সবক্স কন্টেইনার (elType: container) এবং নেটিভ এলিমেন্টর/UAE উইজেট দিয়ে তৈরি।',
-            'Download import-ready Elementor JSON templates for the Expose Homepage, UAE Header, UAE Footer, Job Circulars Page, and Contact Page. Built strictly with native Flexbox Containers (elType: container) and native Elementor/UAE widgets — zero HTML widgets, zero Inner Sections, and zero Atomic Editor elements.',
-          )}
-        </p>
-      </div>
+    <div className="bg-[#F8FAFC] overflow-x-hidden">
+      <section className="bg-gradient-to-br from-[#EBF4FD] via-[#D5E9FC] to-[#F5F9FE] border-b border-[#E2ECF7]">
+        <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-7 sm:py-9 space-y-2.5">
+          <p className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-[#DCEBFA] text-xs font-bold text-[#2540C8] uppercase tracking-wider">
+            {t('ওয়ার্ডপ্রেস · এলিমেন্টর প্রো · UAE', 'WordPress · Elementor Pro · UAE')}
+          </p>
+          <h1 className="font-display text-2xl sm:text-[32px] font-extrabold text-[#1E2557]">
+            {t(
+              'এলিমেন্টর ফ্লেক্সবক্স কন্টেইনার ও UAE টেমপ্লেট এক্সপোর্ট',
+              'Elementor Flexbox Container & UAE Template Export',
+            )}
+          </h1>
+          <p className="text-sm text-[#4B526E] max-w-3xl leading-relaxed">
+            {t(
+              'এক্সপোজ হোমপেজ, UAE হেডার, UAE ফুটার, চাকরির বিজ্ঞপ্তি পেজ এবং যোগাযোগ পেজের জন্য ইমপোর্ট-রেডি এলিমেন্টর JSON টেমপ্লেট ডাউনলোড করুন। সম্পূর্ণ নেটিভ ফ্লেক্সবক্স কন্টেইনার (elType: container) এবং নেটিভ এলিমেন্টর/UAE উইজেট দিয়ে তৈরি।',
+              'Download import-ready Elementor JSON templates for the Expose Homepage, UAE Header, UAE Footer, Job Circulars Page, and Contact Page. Built strictly with native Flexbox Containers (elType: container) and native Elementor/UAE widgets — zero HTML widgets, zero Inner Sections, and zero Atomic Editor elements.',
+            )}
+          </p>
+        </div>
+      </section>
+
+      <main className="max-w-[1240px] mx-auto px-4 sm:px-6 py-10 space-y-8">
 
       {/* Platform Scope Notice */}
       <div className="p-4 rounded-2xl bg-[#EEF5FF] border border-blue-200 flex items-start gap-3 text-sm text-[#1F243D]">
@@ -227,5 +231,6 @@ export const ElementorExportView: React.FC = () => {
         </div>
       </section>
     </main>
+    </div>
   );
 };
