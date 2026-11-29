@@ -49,7 +49,9 @@ export const Header: React.FC<HeaderProps> = ({
 
   const isTopActive = (item: TopMenuItem) => {
     if (item.id === 'home' && currentPage === 'home') return true;
-    if (item.id === 'ebooks' && currentPage === 'ebooks') return true;
+    if (item.id === 'ebooks' && (currentPage === 'ebooks' || currentPage === 'ebook-details')) {
+      return true;
+    }
     if (item.id === 'academic' && currentPage === 'academic') return true;
     if (item.id === 'admission' && currentPage === 'admission') return true;
     if (item.id === 'jobs' && currentPage === 'jobs') return true;
@@ -209,7 +211,7 @@ export const Header: React.FC<HeaderProps> = ({
                   className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer ${
                     lang === code
                       ? 'bg-[#2540C8] text-white shadow-xs'
-                      : 'text-[#4B526E] hover:text-[#1F243D]'
+                      : 'text-[#4B526E] hover:text-[#C02080]'
                   }`}
                 >
                   {code}
@@ -220,7 +222,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={onOpenAuth}
-              className="hidden sm:inline-flex items-center justify-center px-5 py-2 rounded-xl bg-white hover:bg-[#4A67F5] text-[#4A67F5] hover:text-white border-[1.5px] border-[#4A67F5] text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="hidden sm:inline-flex items-center justify-center px-5 py-2 rounded-xl bg-white hover:bg-[#C02080] text-[#4A67F5] hover:text-white border-[1.5px] border-[#4A67F5] hover:border-[#C02080] text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>
                 {userEmail
@@ -233,7 +235,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               aria-label="Toggle menu"
               onClick={() => setMobileMenuOpen((p) => !p)}
-              className="lg:hidden p-2 rounded-lg border border-[#E5E8F5] text-[#1E2557]"
+              className="lg:hidden p-2 rounded-lg border border-[#E5E8F5] text-[#1E2557] hover:bg-[#FDF2F8] hover:text-[#C02080] hover:border-[#C02080]/40 transition-colors cursor-pointer"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -351,14 +353,14 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={() => triggerNav({ page: 'contact' })}
-              className="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-[#1F243D] hover:bg-[#F4F5FA]"
+              className="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-[#1F243D] hover:bg-[#FDF2F8] hover:text-[#C02080] transition-colors cursor-pointer"
             >
               {t('যোগাযোগ', 'Contact')}
             </button>
             <button
               type="button"
               onClick={() => triggerNav({ page: 'elementor-export' })}
-              className="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-[#2540C8] hover:bg-[#EBF4FD]"
+              className="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-[#2540C8] hover:bg-[#FDF2F8] hover:text-[#C02080] transition-colors cursor-pointer"
             >
               {t('ওয়ার্ডপ্রেস ও এলিমেন্টর এক্সপোর্ট', 'WP & Elementor Export')}
             </button>
@@ -369,7 +371,7 @@ export const Header: React.FC<HeaderProps> = ({
                 setMobileMenuOpen(false);
                 onOpenAuth();
               }}
-              className="w-full mt-2 py-2.5 rounded-xl bg-white hover:bg-[#4A67F5] text-[#4A67F5] hover:text-white border-[1.5px] border-[#4A67F5] text-sm font-medium transition-colors"
+              className="w-full mt-2 py-2.5 rounded-xl bg-white hover:bg-[#C02080] text-[#4A67F5] hover:text-white border-[1.5px] border-[#4A67F5] hover:border-[#C02080] text-sm font-medium transition-colors cursor-pointer"
             >
               {userEmail
                 ? `${t('অ্যাকাউন্ট', 'Account')} (${userEmail})`

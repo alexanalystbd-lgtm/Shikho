@@ -180,7 +180,7 @@ export const FreeResourcesView: React.FC<FreeResourcesViewProps> = ({
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   activeCategory === cat.key
                     ? 'bg-[#2540C8] text-white shadow-xs'
-                    : 'bg-[#F8FAFC] text-[#4B526E] hover:bg-[#EBF4FD] hover:text-[#2540C8]'
+                    : 'bg-[#F8FAFC] text-[#4B526E] hover:bg-[#FDF2F8] hover:text-[#C02080]'
                 }`}
               >
                 {lang === 'BN' ? cat.bn : cat.en}
@@ -202,7 +202,7 @@ export const FreeResourcesView: React.FC<FreeResourcesViewProps> = ({
                 setActiveCategory('All');
                 setQuery('');
               }}
-              className="px-4 py-2 rounded-xl bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-xs font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#2540C8] hover:bg-[#C02080] text-white text-xs font-semibold transition-colors cursor-pointer"
             >
               {t('সব রিসোর্স দেখুন', 'Show All Resources')}
             </button>
@@ -253,8 +253,8 @@ export const FreeResourcesView: React.FC<FreeResourcesViewProps> = ({
                       onClick={() => handleDownload(item)}
                       className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-semibold transition-colors cursor-pointer ${
                         downloadedId === item.id
-                          ? 'bg-[#16A34A]'
-                          : 'bg-[#2540C8] hover:bg-[#1D3E9E]'
+                          ? 'bg-[#16A34A] hover:bg-[#C02080]'
+                          : 'bg-[#2540C8] hover:bg-[#C02080]'
                       }`}
                     >
                       {downloadedId === item.id ? (
@@ -296,7 +296,7 @@ export const FreeResourcesView: React.FC<FreeResourcesViewProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('ebooks')}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-xs sm:text-sm font-semibold cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#2540C8] hover:bg-[#C02080] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
               >
                 <BookOpen className="w-4 h-4" />
                 <span>{t('প্রিমিয়াম ই-বুক দেখুন', 'Browse Ebook Store')}</span>

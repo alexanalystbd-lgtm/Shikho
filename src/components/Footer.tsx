@@ -74,7 +74,7 @@ export const Footer: React.FC<FooterProps> = ({
                   go('contact');
                 }}
                 aria-label={label}
-                className="w-8 h-8 rounded-full bg-white border border-[#DCE4F0] hover:bg-[#2540C8] text-[#2540C8] hover:text-white flex items-center justify-center transition-colors shadow-2xs"
+                className="w-8 h-8 rounded-full bg-white border border-[#DCE4F0] hover:bg-[#C02080] hover:border-[#C02080] text-[#2540C8] hover:text-white flex items-center justify-center transition-colors shadow-2xs"
               >
                 <Icon className="w-3.5 h-3.5" />
               </a>
@@ -195,9 +195,9 @@ export const Footer: React.FC<FooterProps> = ({
           <button
             type="button"
             onClick={() => onOpenLegal('Expose Mobile App')}
-            className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-lg border border-[#DCE4F0] bg-white hover:bg-[#F5F9FE] text-[#1E2557] text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
+            className="group inline-flex items-center gap-2.5 px-5 py-2.5 rounded-lg border border-[#DCE4F0] bg-white hover:bg-[#C02080] hover:border-[#C02080] text-[#1E2557] hover:text-white text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
           >
-            <Smartphone className="w-4 h-4 text-[#C02080]" />
+            <Smartphone className="w-4 h-4 text-[#C02080] group-hover:text-white transition-colors" />
             <span>{t('শীঘ্রই আসছে', 'Coming Soon')}</span>
           </button>
         </div>

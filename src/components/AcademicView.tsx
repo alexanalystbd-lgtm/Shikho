@@ -6,12 +6,12 @@ import {
   Landmark,
   Briefcase,
   CheckCircle2,
-  ShoppingCart,
   ArrowRight,
   ClipboardCheck,
   FileText,
   Layers,
   Sparkles,
+  Zap,
 } from 'lucide-react';
 import {
   PageId,
@@ -21,6 +21,11 @@ import {
 import { useLanguage } from '../i18n/LanguageContext';
 
 export type AcademicClassId =
+  | 'class-1'
+  | 'class-2'
+  | 'class-3'
+  | 'class-4'
+  | 'class-5'
   | 'class-6'
   | 'class-7'
   | 'class-8'
@@ -31,11 +36,12 @@ export type AcademicClassId =
   | 'ssc'
   | 'hsc';
 
+export type AcademicLevelFilter = 'all' | 'primary' | 'secondary' | 'higher';
+
 export type AcademicStreamId = 'all' | 'science' | 'humanities' | 'business';
 
 interface AcademicViewProps {
   initialSelection?: string;
-  onAddToCart: (product: ProductItem) => void;
   onOpenProduct: (product: ProductItem) => void;
   onNavigate: (page: PageId) => void;
 }
@@ -44,11 +50,16 @@ interface ClassOption {
   id: AcademicClassId;
   bn: string;
   en: string;
-  level: 'junior' | 'secondary' | 'higher';
+  level: 'primary' | 'junior' | 'secondary' | 'higher';
   hasStreams: boolean;
 }
 
 const CLASS_OPTIONS: ClassOption[] = [
+  { id: 'class-1', bn: '১ম শ্রেণি', en: 'Class 1', level: 'primary', hasStreams: false },
+  { id: 'class-2', bn: '২য় শ্রেণি', en: 'Class 2', level: 'primary', hasStreams: false },
+  { id: 'class-3', bn: '৩য় শ্রেণি', en: 'Class 3', level: 'primary', hasStreams: false },
+  { id: 'class-4', bn: '৪র্থ শ্রেণি', en: 'Class 4', level: 'primary', hasStreams: false },
+  { id: 'class-5', bn: '৫ম শ্রেণি', en: 'Class 5', level: 'primary', hasStreams: false },
   { id: 'class-6', bn: '৬ষ্ঠ শ্রেণি', en: 'Class 6', level: 'junior', hasStreams: false },
   { id: 'class-7', bn: '৭ম শ্রেণি', en: 'Class 7', level: 'junior', hasStreams: false },
   { id: 'class-8', bn: '৮ম শ্রেণি', en: 'Class 8', level: 'junior', hasStreams: false },
@@ -76,6 +87,9 @@ function parseInitialSelection(raw?: string): {
 } {
   if (!raw) return { cls: 'class-10', stream: 'all' };
   const [clsPart, streamPart] = raw.toLowerCase().split(':');
+  if (clsPart === 'primary') return { cls: 'class-1', stream: 'all' };
+  if (clsPart === 'secondary') return { cls: 'class-6', stream: 'all' };
+  if (clsPart === 'college') return { cls: 'class-11', stream: 'all' };
   const validClass = CLASS_OPTIONS.find((c) => c.id === clsPart)?.id || 'class-10';
   const validStream: AcademicStreamId =
     streamPart === 'science' || streamPart === 'humanities' || streamPart === 'business'
@@ -86,7 +100,6 @@ function parseInitialSelection(raw?: string): {
 
 export const AcademicView: React.FC<AcademicViewProps> = ({
   initialSelection,
-  onAddToCart,
   onOpenProduct,
   onNavigate,
 }) => {
@@ -95,18 +108,126 @@ export const AcademicView: React.FC<AcademicViewProps> = ({
 
   const [selectedClass, setSelectedClass] = useState<AcademicClassId>(parsed.cls);
   const [selectedStream, setSelectedStream] = useState<AcademicStreamId>(parsed.stream);
+  const [levelFilter, setLevelFilter] = useState<AcademicLevelFilter>('all');
   const subjectsRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const next = parseInitialSelection(initialSelection);
     setSelectedClass(next.cls);
     setSelectedStream(next.stream);
+    const info = CLASS_OPTIONS.find((c) => c.id === next.cls);
+    if (info?.level === 'primary') {
+      setLevelFilter('primary');
+    } else if (info?.level === 'junior' || info?.level === 'secondary') {
+      setLevelFilter(initialSelection ? 'secondary' : 'all');
+    } else if (info?.level === 'higher') {
+      setLevelFilter('higher');
+    } else {
+      setLevelFilter('all');
+    }
   }, [initialSelection]);
 
   const activeClassInfo =
-    CLASS_OPTIONS.find((c) => c.id === selectedClass) || CLASS_OPTIONS[4];
+    CLASS_OPTIONS.find((c) => c.id === selectedClass) || CLASS_OPTIONS[9];
+
+  const visibleClassOptions = useMemo(() => {
+    if (levelFilter === 'primary') {
+      return CLASS_OPTIONS.filter((c) => c.level === 'primary');
+    }
+    if (levelFilter === 'secondary') {
+      return CLASS_OPTIONS.filter((c) => c.level === 'junior' || c.level === 'secondary');
+    }
+    if (levelFilter === 'higher') {
+      return CLASS_OPTIONS.filter((c) => c.level === 'higher');
+    }
+    return CLASS_OPTIONS;
+  }, [levelFilter]);
+
+  const handleSelectLevel = (nextLevel: AcademicLevelFilter) => {
+    setLevelFilter(nextLevel);
+    if (nextLevel === 'primary') {
+      if (activeClassInfo.level !== 'primary') {
+        setSelectedClass('class-1');
+        setSelectedStream('all');
+      }
+    } else if (nextLevel === 'secondary') {
+      if (activeClassInfo.level !== 'junior' && activeClassInfo.level !== 'secondary') {
+        setSelectedClass('class-6');
+        setSelectedStream('all');
+      }
+    } else if (nextLevel === 'higher') {
+      if (activeClassInfo.level !== 'higher') {
+        setSelectedClass('class-11');
+      }
+    }
+  };
 
   const subjectsForSelection = useMemo((): SubjectCardItem[] => {
+    if (activeClassInfo.level === 'primary') {
+      const isUpperPrimary =
+        selectedClass === 'class-3' ||
+        selectedClass === 'class-4' ||
+        selectedClass === 'class-5';
+      return [
+        {
+          nameBn: 'আমার বাংলা বই ও সহজ ব্যাকরণ',
+          nameEn: 'Bangla & Foundation Grammar',
+          topicsBn: isUpperPrimary
+            ? 'গদ্য-পদ্য পাঠ, শব্দের অর্থ, যুক্তবর্ণ, বিরামচিহ্ন ও রচনা লিখন'
+            : 'স্বরবর্ণ-ব্যঞ্জনবর্ণ, সহজ শব্দ গঠন, ছড়া-গল্প ও হাতের লেখা অনুশীলন',
+          topicsEn: isUpperPrimary
+            ? 'Stories, poetry comprehension, punctuation & short essay writing'
+            : 'Alphabet phonics, simple word formation, rhymes & guided reading',
+          tagBn: 'প্রাথমিক NCTB',
+          tagEn: 'Primary NCTB',
+          accent: 'bg-[#FFFBEB] text-[#D97706]',
+        },
+        {
+          nameBn: 'প্রাথমিক গণিত',
+          nameEn: 'Primary Mathematics',
+          topicsBn: isUpperPrimary
+            ? 'চার প্রক্রিয়া, গ.সা.গু-ল.সা.গু, ভগ্নাংশ, শতকরা ও জ্যামিতিক পরিমাপ'
+            : 'সংখ্যা গণনা, নামতা, যোগ-বিয়োগ-গুণ-ভাগ ও দৈনন্দিন কথার অঙ্ক',
+          topicsEn: isUpperPrimary
+            ? 'Four operations, LCM/HCF, fractions, percentages & geometry basics'
+            : 'Number sense, multiplication tables, basic arithmetic & word problems',
+          tagBn: 'ধাপে ধাপে অঙ্ক',
+          tagEn: 'Step-by-Step Math',
+          accent: 'bg-[#EFF6FF] text-[#2563EB]',
+        },
+        {
+          nameBn: 'English for Today',
+          nameEn: 'English for Today (Primary)',
+          topicsBn: isUpperPrimary
+            ? 'Seen passage, WH-questions, basic tenses ও paragraph practice'
+            : 'English alphabet, everyday vocabulary, rhymes ও simple sentences',
+          topicsEn: isUpperPrimary
+            ? 'Reading passages, WH-questions, basic tenses & guided paragraphs'
+            : 'Phonics, everyday vocabulary, rhymes & simple sentence building',
+          tagBn: 'ইংরেজি ভিত্তি',
+          tagEn: 'English Basics',
+          accent: 'bg-[#FDF2F8] text-[#C02080]',
+        },
+        {
+          nameBn: isUpperPrimary
+            ? 'প্রাথমিক বিজ্ঞান ও বাংলাদেশ পরিচিতি'
+            : 'পরিবেশ পরিচিতি ও চিত্রাঙ্কন',
+          nameEn: isUpperPrimary
+            ? 'Primary Science & Bangladesh Studies'
+            : 'Environment & Creative Learning',
+          topicsBn: isUpperPrimary
+            ? 'জীব ও পরিবেশ, স্বাস্থ্যবিধি, আবহাওয়া, বাংলাদেশের ইতিহাস ও মানচিত্র'
+            : 'আমাদের পরিবেশ, ঋতু, সামাজিক নিয়ম, স্বাস্থ্যবিধি ও সৃজনশীল অনুশীলন',
+          topicsEn: isUpperPrimary
+            ? 'Living things, hygiene, weather, Bangladesh history & map skills'
+            : 'Surroundings, seasons, good habits, hygiene & creative worksheets',
+          tagBn: isUpperPrimary ? 'বিজ্ঞান ও সমাজ' : 'সৃজনশীল পাঠ',
+          tagEn: isUpperPrimary ? 'Science & BGS' : 'Activity Guide',
+          accent: 'bg-[#F0FDF4] text-[#16A34A]',
+        },
+      ];
+    }
+
     if (activeClassInfo.level === 'junior') {
       return [
         {
@@ -270,14 +391,14 @@ export const AcademicView: React.FC<AcademicViewProps> = ({
         accent: 'bg-[#FDF2F8] text-[#C02080]',
       },
     ];
-  }, [activeClassInfo.level, selectedStream]);
+  }, [activeClassInfo.level, selectedClass, selectedStream]);
 
   const recommendedProducts = useMemo(() => {
     const targetCategory =
       activeClassInfo.level === 'higher' ? 'college' : 'school';
 
     const matched = PRODUCTS.filter((p) => {
-      if (selectedClass === 'class-8') {
+      if (activeClassInfo.level === 'primary' || selectedClass === 'class-8') {
         return p.category === 'school';
       }
       if (targetCategory === 'college') {
@@ -297,20 +418,20 @@ export const AcademicView: React.FC<AcademicViewProps> = ({
           <div className="lg:col-span-7 space-y-3">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-[#DCEBFA] text-xs font-bold text-[#C02080]">
               <GraduationCap className="w-3.5 h-3.5 text-[#C02080]" />
-              <span>{t('একাডেমিক ক্লাসরুম (৬ষ্ঠ – ১২শ শ্রেণি)', 'Academic Hub · Class 6 to 12 & SSC/HSC')}</span>
+              <span>{t('একাডেমিক ক্লাসরুম (১ম – ১২শ শ্রেণি)', 'Academic Hub · Class 1 to 12 & SSC/HSC')}</span>
             </div>
 
             <h1 className="font-display text-2xl sm:text-[34px] font-extrabold text-[#1E2557] tracking-tight leading-[1.15] [text-wrap:balance]">
               {t(
-                '৬ষ্ঠ থেকে দ্বাদশ শ্রেণির সম্পূর্ণ একাডেমিক ও বোর্ড প্রস্তুতি',
-                'Complete Academic Notes & Board Prep for Class 6–12',
+                '১ম থেকে দ্বাদশ শ্রেণির সম্পূর্ণ একাডেমিক ও বোর্ড প্রস্তুতি',
+                'Complete Academic Notes & Board Prep for Class 1–12',
               )}
             </h1>
 
             <p className="text-sm text-[#4B526E] max-w-xl leading-relaxed">
               {t(
-                'বিজ্ঞান, মানবিক ও ব্যবসায় শিক্ষা বিভাগের প্রতিটি শ্রেণির এনসিটিবি পাঠ্যবই ভিত্তিক হ্যান্ডনোট, সূত্রের শিট, সৃজনশীল সমাধান এবং এসএসসি-এইচএসসি মডেল টেস্ট এক প্ল্যাটফর্মেই।',
-                'Structured NCTB chapter guides, stream-wise handnotes for Science, Humanities & Business Studies, board CQ banks, and SSC/HSC mock exams in one place.',
+                'প্রাথমিক (১ম–৫ম), মাধ্যমিক (৬ষ্ঠ–১০ম) এবং উচ্চ মাধ্যমিকের বিজ্ঞান, মানবিক ও ব্যবসায় শিক্ষা বিভাগের এনসিটিবি পাঠ্যবই ভিত্তিক হ্যান্ডনোট, সূত্রের শিট ও মডেল টেস্ট এক প্ল্যাটফর্মেই।',
+                'Structured NCTB chapter guides for Primary (1–5), Secondary (6–10), and Higher Secondary (Science, Humanities & Business Studies) along with SSC/HSC mock exams.',
               )}
             </p>
 
@@ -320,7 +441,7 @@ export const AcademicView: React.FC<AcademicViewProps> = ({
                 onClick={() =>
                   subjectsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                 }
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2540C8] hover:bg-[#C02080] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <BookOpen className="w-4 h-4" />
                 <span>{t('শ্রেণি ও বিষয় দেখুন', 'Explore Class Subjects')}</span>
@@ -357,14 +478,14 @@ export const AcademicView: React.FC<AcademicViewProps> = ({
               <div className="grid grid-cols-3 gap-2.5 text-center">
                 {[
                   {
-                    value: '৬–১২',
-                    valueEn: '6–12',
+                    value: '১–১২',
+                    valueEn: '1–12',
                     label: t('সকল শ্রেণি', 'All Classes'),
                   },
                   {
-                    value: '৩টি',
-                    valueEn: '3 Streams',
-                    label: t('বিভাগ কভারেজ', 'Study Tracks'),
+                    value: '৩টি স্তর',
+                    valueEn: '3 Levels',
+                    label: t('প্রাথমিক–কলেজ', 'Primary to HSC'),
                   },
                   {
                     value: '১০০%',
@@ -418,7 +539,7 @@ export const AcademicView: React.FC<AcademicViewProps> = ({
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                       selectedStream === id
                         ? 'bg-[#2540C8] text-white shadow-xs'
-                        : 'text-[#4B526E] hover:text-[#1E2557] hover:bg-[#F4F5FA]'
+                        : 'text-[#4B526E] hover:text-[#C02080] hover:bg-[#FDF2F8]'
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
@@ -429,14 +550,39 @@ export const AcademicView: React.FC<AcademicViewProps> = ({
             )}
           </div>
 
+          {/* Education Level Switcher (Primary / Secondary / Higher Secondary) */}
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('শিক্ষা স্তর নির্বাচন করুন', 'Filter by education level')}>
+            {[
+              { id: 'all' as const, bn: 'সকল স্তর (১ম–১২শ)', en: 'All Levels (1–12)' },
+              { id: 'primary' as const, bn: 'প্রাথমিক (১ম–৫ম)', en: 'Primary (1–5)' },
+              { id: 'secondary' as const, bn: 'মাধ্যমিক (৬ষ্ঠ–১০ম ও SSC)', en: 'Secondary (6–10 & SSC)' },
+              { id: 'higher' as const, bn: 'উচ্চ মাধ্যমিক (১১শ–১২শ ও HSC)', en: 'Higher Secondary (11–12 & HSC)' },
+            ].map((lvl) => (
+              <button
+                key={lvl.id}
+                type="button"
+                aria-pressed={levelFilter === lvl.id}
+                onClick={() => handleSelectLevel(lvl.id)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer whitespace-nowrap ${
+                  levelFilter === lvl.id
+                    ? 'bg-[#1E2557] border-[#1E2557] text-white shadow-xs'
+                    : 'bg-white border-[#E2E8F0] text-[#4B526E] hover:border-[#C02080]/50 hover:text-[#C02080] hover:bg-[#FDF2F8]'
+                }`}
+              >
+                {lang === 'BN' ? lvl.bn : lvl.en}
+              </button>
+            ))}
+          </div>
+
           {/* Class Pills Strip */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-2">
-            {CLASS_OPTIONS.map((cls) => {
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2">
+            {visibleClassOptions.map((cls) => {
               const active = selectedClass === cls.id;
               return (
                 <button
                   key={cls.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => {
                     setSelectedClass(cls.id);
                     if (!cls.hasStreams) setSelectedStream('all');
@@ -444,7 +590,7 @@ export const AcademicView: React.FC<AcademicViewProps> = ({
                   className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                     active
                       ? 'bg-[#2540C8] border-[#2540C8] text-white shadow-sm'
-                      : 'bg-white border-[#E2E8F0] text-[#1E2557] hover:border-[#2540C8]/40 hover:bg-[#EBF4FD]'
+                      : 'bg-white border-[#E2E8F0] text-[#1E2557] hover:border-[#C02080]/50 hover:bg-[#FDF2F8] hover:text-[#C02080]'
                   }`}
                 >
                   {lang === 'BN' ? cls.bn : cls.en}
@@ -489,7 +635,7 @@ export const AcademicView: React.FC<AcademicViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onNavigate('model-test')}
-                    className="text-xs font-semibold text-[#5A5F76] hover:text-[#2540C8] cursor-pointer"
+                    className="text-xs font-semibold text-[#5A5F76] hover:text-[#C02080] transition-colors cursor-pointer"
                   >
                     {t('কুইজ →', 'Quiz →')}
                   </button>
@@ -526,65 +672,81 @@ export const AcademicView: React.FC<AcademicViewProps> = ({
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {recommendedProducts.map((product) => (
-              <article
-                key={product.id}
-                className="group bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden hover:shadow-lg hover:-translate-y-0.5 transition-all flex flex-col"
-              >
-                <button
-                  type="button"
-                  onClick={() => onOpenProduct(product)}
-                  className="bg-[#F4F5FA] p-4 aspect-[4/3.6] flex items-center justify-center cursor-pointer"
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5 items-stretch">
+            {recommendedProducts.map((product) => {
+              const discountPct = Math.max(
+                0,
+                Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100),
+              );
+              return (
+                <article
+                  key={product.id}
+                  className="group bg-white rounded-2xl border border-[#E2E8F0] p-3.5 hover:shadow-lg transition-all flex flex-col h-full"
                 >
-                  <img
-                    src={product.image}
-                    alt={product.title}
-                    referrerPolicy="no-referrer"
-                    className="h-full w-auto object-contain rounded-md shadow-xs group-hover:scale-[1.03] transition-transform"
-                  />
-                </button>
-
-                <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                  <div>
-                    <p className="text-[11px] font-semibold text-[#C02080]">
-                      {product.type} · {product.classLabel}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => onOpenProduct(product)}
-                      className="text-left block w-full cursor-pointer mt-1"
-                    >
-                      <h3 className="font-display text-sm sm:text-base font-bold text-[#1E2557] group-hover:text-[#2540C8] line-clamp-2">
-                        {product.title}
-                      </h3>
-                    </button>
-                    <p className="text-xs text-[#5A5F76] mt-1 tabular-nums">
-                      {product.pages} {t('পৃষ্ঠা', 'pages')} · {product.fileSize}
-                    </p>
-                  </div>
-
-                  <div className="space-y-2.5 pt-2 border-t border-[#ECEEF6]">
-                    <div className="flex items-baseline gap-2 tabular-nums">
-                      <span className="text-base font-extrabold text-[#2540C8]">
-                        ৳{product.price}
+                  <button
+                    type="button"
+                    onClick={() => onOpenProduct(product)}
+                    aria-label={t(`${product.title} বিস্তারিত দেখুন`, `View details for ${product.title}`)}
+                    className="relative bg-[#F4F5FA] rounded-xl aspect-[3/4] overflow-hidden cursor-pointer block w-full"
+                  >
+                    {discountPct > 0 && (
+                      <span className="absolute top-2.5 left-2.5 z-10 px-2 py-0.5 rounded-md bg-[#C02080] text-white text-[11px] font-bold tabular-nums">
+                        -{discountPct}%
                       </span>
-                      <span className="text-xs text-[#5A5F76]/70 line-through">
-                        ৳{product.originalPrice}
-                      </span>
+                    )}
+                    <img
+                      src={product.image}
+                      alt={`${product.title} — ${product.type} cover`}
+                      referrerPolicy="no-referrer"
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-150"
+                    />
+                  </button>
+
+                  <div className="pt-3.5 flex-1 flex flex-col gap-2">
+                    <div>
+                      <p className="text-[11px] font-semibold text-[#C02080] truncate">
+                        {product.type} · {product.classLabel}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => onOpenProduct(product)}
+                        className="text-left block w-full cursor-pointer mt-1"
+                      >
+                        <h3 className="font-display text-sm sm:text-base font-bold text-[#1E2557] group-hover:text-[#C02080] transition-colors line-clamp-2 min-h-[2.6em] leading-snug">
+                          {product.title}
+                        </h3>
+                      </button>
+                      <p className="text-xs text-[#5A5F76] mt-1 tabular-nums">
+                        {product.pages} {t('পৃষ্ঠা', 'pages')} · {product.fileSize}
+                      </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => onAddToCart(product)}
-                      className="w-full py-2.5 px-3 rounded-xl bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                      <ShoppingCart className="w-3.5 h-3.5" />
-                      <span>{t('কার্টে যোগ করুন', 'Add to Cart')}</span>
-                    </button>
+
+                    <div className="mt-auto space-y-2.5 pt-2.5 border-t border-[#ECEEF6]">
+                      <div className="flex items-baseline gap-2 tabular-nums">
+                        <span className="text-base font-extrabold text-[#2540C8]">
+                          ৳{product.price}
+                        </span>
+                        {product.originalPrice > product.price && (
+                          <span className="text-xs text-[#5A5F76]/70 line-through">
+                            ৳{product.originalPrice}
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onOpenProduct(product)}
+                        className="w-full py-2.5 px-3 rounded-xl bg-[#2540C8] hover:bg-[#C02080] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <Zap className="w-3.5 h-3.5 shrink-0" />
+                        <span>{t('এখনই কিনুন', 'Buy Now')}</span>
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         </section>
 
@@ -619,7 +781,7 @@ export const AcademicView: React.FC<AcademicViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('free-resources')}
-              className="px-5 py-3 rounded-xl bg-[#233488] hover:bg-[#1E2557] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              className="px-5 py-3 rounded-xl bg-[#233488] hover:bg-[#C02080] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
             >
               {t('ফ্রি রিসোর্স দেখুন', 'Open Free Resources')}
             </button>

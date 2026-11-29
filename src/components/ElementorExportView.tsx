@@ -107,7 +107,7 @@ export const ElementorExportView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setExpandedId(isExpanded ? null : pack.id)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-[#FDF2F8] hover:text-[#C02080] hover:border-[#C02080]/40 transition-colors cursor-pointer"
                   >
                     <Code2 className="w-3.5 h-3.5" />
                     <span>
@@ -117,7 +117,7 @@ export const ElementorExportView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => copyJson(pack)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-[#FDF2F8] hover:text-[#C02080] hover:border-[#C02080]/40 transition-colors cursor-pointer"
                   >
                     {copiedId === pack.id ? (
                       <>
@@ -134,7 +134,7 @@ export const ElementorExportView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => downloadJson(pack)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2540C8] hover:bg-[#C02080] text-white text-xs font-semibold transition-colors cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>{t('.json ডাউনলোড', 'Download .json')}</span>

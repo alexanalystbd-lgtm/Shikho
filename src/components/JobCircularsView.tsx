@@ -16,8 +16,17 @@ import {
   Laptop,
   Landmark,
   ArrowRight,
+  Clock,
+  Globe,
+  AlertCircle,
 } from 'lucide-react';
-import { CircularItem, PageId } from '../data/exposeData';
+import {
+  CircularItem,
+  getCircularSourceHost,
+  getCircularStatus,
+  PageId,
+  sortCircularsByRecency,
+} from '../data/exposeData';
 import { useLanguage } from '../i18n/LanguageContext';
 
 interface JobCircularsViewProps {
@@ -36,6 +45,8 @@ type JobFilterTab =
   | 'remote'
   | 'admission'
   | 'saved';
+
+type CircularStatusFilter = 'open' | 'upcoming' | 'expired';
 
 const SAVED_CIRCULARS_KEY = 'expose_saved_circulars_v1';
 
@@ -60,6 +71,7 @@ export const JobCircularsView: React.FC<JobCircularsViewProps> = ({
   const [activeTab, setActiveTab] = useState<JobFilterTab>(() =>
     deriveInitialTab(initialSearch),
   );
+  const [statusFilter, setStatusFilter] = useState<CircularStatusFilter>('open');
   const [query, setQuery] = useState(() => {
     const lower = initialSearch.trim().toLowerCase();
     if (['govt', 'private', 'remote', 'admission'].includes(lower)) return '';
@@ -103,14 +115,26 @@ export const JobCircularsView: React.FC<JobCircularsViewProps> = ({
   };
 
   const stats = useMemo(() => {
-    const total = circulars.length;
-    const jobs = circulars.filter((c) => c.kind === 'job').length;
-    const admissions = circulars.filter((c) => c.kind === 'admission').length;
-    return { total, jobs, admissions, saved: savedIds.length };
+    const openCirculars = circulars.filter((c) => getCircularStatus(c) !== 'expired');
+    const jobs = openCirculars.filter((c) => c.kind === 'job').length;
+    const admissions = openCirculars.filter((c) => c.kind === 'admission').length;
+    const expired = circulars.filter((c) => getCircularStatus(c) === 'expired').length;
+    return {
+      total: openCirculars.length,
+      jobs,
+      admissions,
+      expired,
+      saved: savedIds.length,
+    };
   }, [circulars, savedIds.length]);
 
   const filtered = useMemo(() => {
-    return circulars.filter((item) => {
+    const matching = circulars.filter((item) => {
+      const status = getCircularStatus(item);
+      if (statusFilter === 'open' && status === 'expired') return false;
+      if (statusFilter === 'upcoming' && status !== 'upcoming') return false;
+      if (statusFilter === 'expired' && status !== 'expired') return false;
+
       const catLower = item.category.toLowerCase();
       const titleLower = item.title.toLowerCase();
       const locLower = item.location.toLowerCase();
@@ -144,11 +168,14 @@ export const JobCircularsView: React.FC<JobCircularsViewProps> = ({
         titleLower.includes(q) ||
         item.organization.toLowerCase().includes(q) ||
         catLower.includes(q) ||
-        locLower.includes(q);
+        locLower.includes(q) ||
+        getCircularSourceHost(item.applyUrl).toLowerCase().includes(q);
 
       return matchesTab && matchesSearch;
     });
-  }, [circulars, activeTab, query, savedIds]);
+
+    return sortCircularsByRecency(matching);
+  }, [circulars, activeTab, statusFilter, query, savedIds]);
 
   const handlePublish = (e: React.FormEvent) => {
     e.preventDefault();
@@ -240,7 +267,7 @@ export const JobCircularsView: React.FC<JobCircularsViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigate('model-test')}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-[#2540C8] text-[#2540C8] hover:text-white border border-[#2540C8] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-[#C02080] text-[#2540C8] hover:text-white border border-[#2540C8] hover:border-[#C02080] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <span>{t('বিসিএস ও ব্যাংক মডেল টেস্ট', 'BCS & Bank Mock Test')}</span>
                 </button>
@@ -313,50 +340,110 @@ export const JobCircularsView: React.FC<JobCircularsViewProps> = ({
           </div>
         )}
 
-        {/* Filter Tabs & Search Bar */}
-        <section className="bg-white rounded-2xl border border-[#E2E8F0] p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xs">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {[
-              { id: 'all' as const, label: t('সকল বিজ্ঞপ্তি', 'All'), icon: Briefcase },
-              { id: 'govt' as const, label: t('সরকারি ও বিসিএস', 'Govt Jobs'), icon: Landmark },
-              { id: 'bank' as const, label: t('ব্যাংক জব', 'Bank Jobs'), icon: Building2 },
-              { id: 'private' as const, label: t('বেসরকারি', 'Private Jobs'), icon: Users },
-              { id: 'remote' as const, label: t('রিমোট চাকরি', 'Remote Jobs'), icon: Laptop },
-              { id: 'admission' as const, label: t('ভর্তি', 'Admission'), icon: GraduationCap },
-              {
-                id: 'saved' as const,
-                label: t(`সংরক্ষিত (${savedIds.length})`, `Saved (${savedIds.length})`),
-                icon: Bookmark,
-              },
-            ].map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setActiveTab(id)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  activeTab === id
-                    ? 'bg-[#2540C8] text-white shadow-xs'
-                    : 'bg-[#F8FAFC] text-[#4B526E] hover:bg-[#EBF4FD] hover:text-[#2540C8]'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{label}</span>
-              </button>
-            ))}
+        {/* Filter Tabs, Status Switcher & Search Bar */}
+        <section className="bg-white rounded-2xl border border-[#E2E8F0] p-3.5 sm:p-4 space-y-3 shadow-xs">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[
+                { id: 'all' as const, label: t('সকল বিজ্ঞপ্তি', 'All'), icon: Briefcase },
+                { id: 'govt' as const, label: t('সরকারি ও বিসিএস', 'Govt Jobs'), icon: Landmark },
+                { id: 'bank' as const, label: t('ব্যাংক জব', 'Bank Jobs'), icon: Building2 },
+                { id: 'private' as const, label: t('বেসরকারি', 'Private Jobs'), icon: Users },
+                { id: 'remote' as const, label: t('রিমোট চাকরি', 'Remote Jobs'), icon: Laptop },
+                { id: 'admission' as const, label: t('ভর্তি', 'Admission'), icon: GraduationCap },
+                {
+                  id: 'saved' as const,
+                  label: t(`সংরক্ষিত (${savedIds.length})`, `Saved (${savedIds.length})`),
+                  icon: Bookmark,
+                },
+              ].map(({ id, label, icon: Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={activeTab === id}
+                  onClick={() => setActiveTab(id)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    activeTab === id
+                      ? 'bg-[#2540C8] text-white shadow-xs'
+                      : 'bg-[#F8FAFC] text-[#4B526E] hover:bg-[#FDF2F8] hover:text-[#C02080]'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="relative w-full lg:w-72 shrink-0">
+              <label htmlFor="jobs-board-search" className="sr-only">
+                {t('চাকরি বা প্রতিষ্ঠানের নাম খুঁজুন', 'Search job circulars')}
+              </label>
+              <Search className="w-4 h-4 text-[#2540C8] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                id="jobs-board-search"
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t(
+                  'ব্যাংক, বিসিএস, মন্ত্রণালয় খুঁজুন...',
+                  'Search bank, BCS, remote, DU...',
+                )}
+                className="w-full pl-10 pr-8 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-[#1F243D] focus:outline-none focus:ring-2 focus:ring-[#2540C8] focus:bg-white"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  aria-label={t('সার্চ মুছুন', 'Clear search')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-[#5A5F76] hover:text-[#C02080] hover:bg-[#FDF2F8] transition-colors cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
           </div>
 
-          <div className="relative w-full lg:w-72 shrink-0">
-            <Search className="w-4 h-4 text-[#2540C8] absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t(
-                'ব্যাংক, বিসিএস, মন্ত্রণালয় খুঁজুন...',
-                'Search bank, BCS, remote, DU...',
-              )}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-[#1F243D] focus:outline-none focus:ring-2 focus:ring-[#2540C8] focus:bg-white"
-            />
+          <div className="pt-2.5 border-t border-[#ECEEF6] flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('বিজ্ঞপ্তির অবস্থা ফিল্টার', 'Circular status filter')}>
+              {[
+                {
+                  id: 'open' as const,
+                  label: t(`সক্রিয় ও আসন্ন (${stats.total})`, `Active & Upcoming (${stats.total})`),
+                  icon: CheckCircle2,
+                },
+                {
+                  id: 'upcoming' as const,
+                  label: t('শুধু আসন্ন', 'Upcoming Only'),
+                  icon: Clock,
+                },
+                {
+                  id: 'expired' as const,
+                  label: t(`মেয়াদোত্তীর্ণ (${stats.expired})`, `Expired Archive (${stats.expired})`),
+                  icon: AlertCircle,
+                },
+              ].map(({ id, label, icon: StatusIcon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={statusFilter === id}
+                  onClick={() => setStatusFilter(id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+                    statusFilter === id
+                      ? id === 'expired'
+                        ? 'bg-slate-800 text-white border-slate-800'
+                        : 'bg-[#EBF4FD] text-[#2540C8] border-[#2540C8]/30'
+                      : 'bg-white text-[#5A5F76] border-[#E2E8F0] hover:text-[#C02080] hover:border-[#C02080]/40 hover:bg-[#FDF2F8]'
+                  }`}
+                >
+                  <StatusIcon className="w-3.5 h-3.5" />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
+
+            <p className="text-xs text-[#5A5F76] tabular-nums">
+              {t(`${filtered.length}টি বিজ্ঞপ্তি প্রদর্শিত হচ্ছে`, `Showing ${filtered.length} circulars`)}
+            </p>
           </div>
         </section>
 
@@ -365,46 +452,75 @@ export const JobCircularsView: React.FC<JobCircularsViewProps> = ({
           <div className="bg-white rounded-2xl border border-[#E2E8F0] p-12 text-center space-y-3">
             <Briefcase className="w-10 h-10 text-[#2540C8] mx-auto" />
             <p className="font-display text-base font-bold text-[#1E2557]">
-              {t(
-                'এই ফিল্টারে কোনো বিজ্ঞপ্তি পাওয়া যায়নি',
-                'No circulars matched your selected filter',
-              )}
+              {statusFilter === 'expired'
+                ? t('কোনো মেয়াদোত্তীর্ণ বিজ্ঞপ্তি নেই', 'No expired circulars in archive')
+                : statusFilter === 'upcoming'
+                  ? t('এই মুহূর্তে কোনো আসন্ন বিজ্ঞপ্তি নেই', 'No upcoming circulars match this filter')
+                  : t(
+                      'এই ফিল্টারে কোনো সক্রিয় বিজ্ঞপ্তি পাওয়া যায়নি',
+                      'No active circulars matched your selected filter',
+                    )}
             </p>
             <button
               type="button"
               onClick={() => {
                 setActiveTab('all');
+                setStatusFilter('open');
                 setQuery('');
               }}
-              className="px-4 py-2 rounded-xl bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-xs font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#2540C8] hover:bg-[#C02080] text-white text-xs font-semibold transition-colors cursor-pointer"
             >
-              {t('সকল বিজ্ঞপ্তি দেখুন', 'Show All Circulars')}
+              {t('সকল সক্রিয় বিজ্ঞপ্তি দেখুন', 'Show Open Circulars')}
             </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {filtered.map((item) => {
               const isSaved = savedIds.includes(item.id);
+              const status = getCircularStatus(item);
+              const sourceHost = getCircularSourceHost(item.applyUrl);
+              const statusLabel =
+                status === 'active'
+                  ? t('চলমান', 'Active')
+                  : status === 'upcoming'
+                    ? t('আসন্ন', 'Upcoming')
+                    : t('মেয়াদ শেষ', 'Expired');
+              const statusTone =
+                status === 'active'
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : status === 'upcoming'
+                    ? 'bg-amber-50 text-amber-800 border-amber-200'
+                    : 'bg-slate-100 text-slate-600 border-slate-200';
+
               return (
                 <article
                   key={item.id}
-                  className="bg-white rounded-2xl border border-[#E2E8F0] p-6 hover:shadow-md hover:border-[#2540C8]/35 transition-all flex flex-col justify-between gap-4"
+                  className={`bg-white rounded-2xl border p-6 hover:shadow-md transition-all flex flex-col justify-between gap-4 ${
+                    status === 'expired'
+                      ? 'border-slate-200 opacity-85'
+                      : 'border-[#E2E8F0] hover:border-[#2540C8]/35'
+                  }`}
                 >
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#EBF4FD] text-[#2540C8] font-bold">
-                        {item.kind === 'job' ? (
-                          <Briefcase className="w-3.5 h-3.5" />
-                        ) : (
-                          <GraduationCap className="w-3.5 h-3.5" />
-                        )}
-                        <span>{item.category}</span>
-                      </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#EBF4FD] text-[#2540C8] font-bold">
+                          {item.kind === 'job' ? (
+                            <Briefcase className="w-3.5 h-3.5" />
+                          ) : (
+                            <GraduationCap className="w-3.5 h-3.5" />
+                          )}
+                          <span>{item.category}</span>
+                        </span>
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-bold ${statusTone}`}>
+                          {status === 'active' && <CheckCircle2 className="w-3 h-3" />}
+                          {status === 'upcoming' && <Clock className="w-3 h-3" />}
+                          {status === 'expired' && <AlertCircle className="w-3 h-3" />}
+                          <span>{statusLabel}</span>
+                        </span>
+                      </div>
 
                       <div className="flex items-center gap-2">
-                        <span className="text-[#5A5F76] tabular-nums">
-                          {t('প্রকাশ:', 'Posted')} {item.date}
-                        </span>
                         <button
                           type="button"
                           aria-label={t('সংরক্ষণ করুন', 'Save circular')}
@@ -427,9 +543,15 @@ export const JobCircularsView: React.FC<JobCircularsViewProps> = ({
                       <h2 className="font-display text-lg font-bold text-[#1E2557] leading-snug">
                         {item.title}
                       </h2>
-                      <p className="text-sm font-semibold text-[#4B526E] mt-0.5">
-                        {item.organization}
-                      </p>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs sm:text-sm">
+                        <span className="font-semibold text-[#4B526E]">
+                          {item.organization}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-[#2540C8]">
+                          <Globe className="w-3.5 h-3.5 shrink-0" />
+                          <span>{t('উৎস:', 'Source:')} {sourceHost}</span>
+                        </span>
+                      </div>
                     </div>
 
                     <p className="text-sm text-[#5A5F76] line-clamp-2">{item.summary}</p>
@@ -443,33 +565,41 @@ export const JobCircularsView: React.FC<JobCircularsViewProps> = ({
                   </div>
 
                   <div className="space-y-4 pt-3 border-t border-[#ECEEF6]">
-                    <div className="grid grid-cols-3 gap-2 text-xs text-[#4B526E]">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-[#4B526E]">
                       <div className="flex items-center gap-1.5">
-                        <Users className="w-3.5 h-3.5 text-[#2540C8] shrink-0" />
-                        <span className="truncate tabular-nums font-medium">
-                          {item.vacancies}
+                        <Calendar className="w-3.5 h-3.5 text-[#2540C8] shrink-0" />
+                        <span className="truncate tabular-nums">
+                          {t('প্রকাশ:', 'Published:')} <strong className="text-[#1E2557]">{item.date}</strong>
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5">
                         <Calendar className="w-3.5 h-3.5 text-[#C02080] shrink-0" />
                         <span className="truncate tabular-nums font-semibold text-[#C02080]">
-                          {t('শেষ:', 'Due')} {item.deadline}
+                          {t('শেষ তারিখ:', 'Deadline:')} {item.deadline}
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <MapPin className="w-3.5 h-3.5 text-[#5A5F76] shrink-0" />
-                        <span className="truncate">{item.location}</span>
+                        <Users className="w-3.5 h-3.5 text-[#5A5F76] shrink-0" />
+                        <span className="truncate tabular-nums font-medium">
+                          {item.vacancies}
+                        </span>
                       </div>
                     </div>
 
                     <div className="flex items-center justify-between gap-3">
-                      <button
-                        type="button"
-                        onClick={() => onOpenCircular(item)}
-                        className="px-4 py-2 rounded-xl bg-[#EBF4FD] hover:bg-[#D5E9FC] text-[#2540C8] text-xs font-bold transition-colors cursor-pointer"
-                      >
-                        {t('বিস্তারিত দেখুন', 'View Full Circular')}
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => onOpenCircular(item)}
+                          className="px-4 py-2 rounded-xl bg-[#EBF4FD] hover:bg-[#C02080] text-[#2540C8] hover:text-white text-xs font-bold transition-colors cursor-pointer"
+                        >
+                          {t('বিস্তারিত দেখুন', 'View Full Circular')}
+                        </button>
+                        <span className="hidden sm:inline-flex items-center gap-1 text-xs text-[#5A5F76]">
+                          <MapPin className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate max-w-[130px]">{item.location}</span>
+                        </span>
+                      </div>
                       <a
                         href={item.applyUrl}
                         target="_blank"
@@ -505,7 +635,7 @@ export const JobCircularsView: React.FC<JobCircularsViewProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('ebooks')}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-white text-[#1E2557] hover:bg-[#EBF4FD] text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-white text-[#1E2557] hover:bg-[#C02080] hover:text-white text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span>{t('চাকরি প্রস্তুতি ই-বুক', 'Job Prep Ebooks')}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -544,7 +674,7 @@ export const JobCircularsView: React.FC<JobCircularsViewProps> = ({
                   type="button"
                   aria-label="Close modal"
                   onClick={() => setShowPostModal(false)}
-                  className="p-2 rounded-lg text-slate-500 hover:bg-slate-100"
+                  className="p-2 rounded-lg text-slate-500 hover:bg-[#FDF2F8] hover:text-[#C02080] transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -702,13 +832,13 @@ export const JobCircularsView: React.FC<JobCircularsViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowPostModal(false)}
-                    className="px-4 py-2.5 rounded-lg border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50 cursor-pointer"
+                    className="px-4 py-2.5 rounded-lg border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-[#FDF2F8] hover:text-[#C02080] hover:border-[#C02080]/40 transition-colors cursor-pointer"
                   >
                     {t('বাতিল', 'Cancel')}
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2.5 rounded-lg bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-sm font-semibold cursor-pointer"
+                    className="px-5 py-2.5 rounded-lg bg-[#2540C8] hover:bg-[#C02080] text-white text-sm font-semibold transition-colors cursor-pointer"
                   >
                     {t('বিজ্ঞপ্তি প্রকাশ করুন', 'Publish Job Circular')}
                   </button>

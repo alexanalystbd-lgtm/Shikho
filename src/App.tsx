@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, ShoppingCart } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import {
   CategoryKey,
   CircularItem,
   INITIAL_CIRCULARS,
   PageId,
+  PRODUCTS,
   ProductItem,
 } from './data/exposeData';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { HomeView } from './components/HomeView';
 import { EbooksView } from './components/EbooksView';
+import { EbookDetailsView } from './components/EbookDetailsView';
 import { AcademicView } from './components/AcademicView';
 import { AdmissionView } from './components/AdmissionView';
 import { JobCircularsView } from './components/JobCircularsView';
@@ -18,8 +20,8 @@ import { ModelTestView } from './components/ModelTestView';
 import { FreeResourcesView } from './components/FreeResourcesView';
 import { ContactView } from './components/ContactView';
 import { ElementorExportView } from './components/ElementorExportView';
-import { CartDrawer, CartEntry } from './components/CartDrawer';
-import { AuthModal, CircularModal, LegalModal, ProductModal } from './components/Modals';
+import { CartDrawer } from './components/CartDrawer';
+import { AuthModal, CircularModal, LegalModal } from './components/Modals';
 import { LanguageProvider, useLanguage } from './i18n/LanguageContext';
 
 const CIRCULARS_STORAGE_KEY = 'expose_custom_circulars_v1';
@@ -29,14 +31,14 @@ function AppContent() {
   const [currentPage, setCurrentPage] = useState<PageId>('home');
   const [selectedCategory, setSelectedCategory] = useState<CategoryKey>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [cartOpen, setCartOpen] = useState(false);
+  const [checkoutProduct, setCheckoutProduct] = useState<ProductItem | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [legalTopic, setLegalTopic] = useState<string | null>(null);
-  const [cart, setCart] = useState<CartEntry[]>([]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const [previewProduct, setPreviewProduct] = useState<ProductItem | null>(null);
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
+  const [returnPage, setReturnPage] = useState<PageId>('ebooks');
   const [activeCircular, setActiveCircular] = useState<CircularItem | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -69,40 +71,17 @@ function AppContent() {
     }, 2600);
   };
 
-  const handleAddToCart = (product: ProductItem) => {
-    setCart((prev) => {
-      const existing = prev.find((item) => item.product.id === product.id);
-      if (existing) {
-        return prev.map((item) =>
-          item.product.id === product.id
-            ? { ...item, quantity: item.quantity + 1 }
-            : item,
-        );
-      }
-      return [...prev, { product, quantity: 1 }];
-    });
-    showToast(
-      t(
-        `"${product.title}" কার্টে যোগ করা হয়েছে`,
-        `Added "${product.title}" to cart`,
-      ),
-    );
+  const handleOpenProduct = (product: ProductItem) => {
+    if (currentPage !== 'ebook-details') {
+      setReturnPage(currentPage);
+    }
+    setSelectedProductId(product.id);
+    setCurrentPage('ebook-details');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleUpdateQty = (productId: string, delta: number) => {
-    setCart((prev) =>
-      prev
-        .map((item) =>
-          item.product.id === productId
-            ? { ...item, quantity: item.quantity + delta }
-            : item,
-        )
-        .filter((item) => item.quantity > 0),
-    );
-  };
-
-  const handleRemoveFromCart = (productId: string) => {
-    setCart((prev) => prev.filter((item) => item.product.id !== productId));
+  const handleBuyNow = (product: ProductItem) => {
+    setCheckoutProduct(product);
   };
 
   const handleSelectCategory = (cat: CategoryKey) => {
@@ -151,7 +130,17 @@ function AppContent() {
     setSearchQuery(search || '');
   };
 
-  const cartCount = cart.reduce((acc, item) => acc + item.quantity, 0);
+  const activeProduct =
+    PRODUCTS.find((item) => item.id === selectedProductId) ?? PRODUCTS[0];
+
+  const backPageLabel =
+    returnPage === 'home'
+      ? t('হোমপেজে ফিরুন', 'Back to Home')
+      : returnPage === 'academic'
+        ? t('একাডেমিক পেজে ফিরুন', 'Back to Academic')
+        : returnPage === 'admission'
+          ? t('এডমিশন পেজে ফিরুন', 'Back to Admission')
+          : t('ই-বুক তালিকায় ফিরুন', 'Back to Ebooks');
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#1F243D]">
@@ -168,10 +157,9 @@ function AppContent() {
             circulars={circulars}
             onNavigate={setCurrentPage}
             onSelectCategory={handleSelectCategory}
-            onAddToCart={handleAddToCart}
             onSearchSubmit={handleSearchSubmit}
             onOpenCircular={setActiveCircular}
-            onOpenProduct={setPreviewProduct}
+            onOpenProduct={handleOpenProduct}
             searchInputRef={searchInputRef}
           />
         )}
@@ -182,8 +170,24 @@ function AppContent() {
             selectedCategory={selectedCategory}
             onSelectCategory={setSelectedCategory}
             initialSearch={searchQuery}
-            onAddToCart={handleAddToCart}
-            onOpenProduct={setPreviewProduct}
+            onOpenProduct={handleOpenProduct}
+          />
+        )}
+
+        {currentPage === 'ebook-details' && activeProduct && (
+          <EbookDetailsView
+            product={activeProduct}
+            backPageLabel={backPageLabel}
+            onBack={() => {
+              setCurrentPage(returnPage);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onNavigate={(page) => {
+              setCurrentPage(page);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onBuyNow={handleBuyNow}
+            onOpenProduct={handleOpenProduct}
           />
         )}
 
@@ -191,8 +195,7 @@ function AppContent() {
           <AcademicView
             key={searchQuery}
             initialSelection={searchQuery}
-            onAddToCart={handleAddToCart}
-            onOpenProduct={setPreviewProduct}
+            onOpenProduct={handleOpenProduct}
             onNavigate={setCurrentPage}
           />
         )}
@@ -202,8 +205,7 @@ function AppContent() {
             key={searchQuery}
             circulars={circulars}
             initialFocus={searchQuery}
-            onAddToCart={handleAddToCart}
-            onOpenProduct={setPreviewProduct}
+            onOpenProduct={handleOpenProduct}
             onOpenCircular={setActiveCircular}
             onNavigate={setCurrentPage}
           />
@@ -244,18 +246,9 @@ function AppContent() {
       />
 
       <CartDrawer
-        open={cartOpen}
-        onClose={() => setCartOpen(false)}
-        items={cart}
-        onUpdateQty={handleUpdateQty}
-        onRemove={handleRemoveFromCart}
-        onClearCart={() => setCart([])}
-      />
-
-      <ProductModal
-        product={previewProduct}
-        onClose={() => setPreviewProduct(null)}
-        onAddToCart={handleAddToCart}
+        open={Boolean(checkoutProduct)}
+        product={checkoutProduct}
+        onClose={() => setCheckoutProduct(null)}
       />
 
       <CircularModal
@@ -278,19 +271,6 @@ function AppContent() {
       />
 
       <LegalModal topic={legalTopic} onClose={() => setLegalTopic(null)} />
-
-      {cartCount > 0 && !cartOpen && (
-        <button
-          type="button"
-          onClick={() => setCartOpen(true)}
-          className="fixed bottom-5 left-5 z-40 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-xs font-semibold shadow-lg transition-colors cursor-pointer"
-        >
-          <ShoppingCart className="w-4 h-4" />
-          <span className="tabular-nums">
-            {t(`কার্ট দেখুন (${cartCount})`, `View Cart (${cartCount})`)}
-          </span>
-        </button>
-      )}
 
       {toastMessage && (
         <div className="fixed bottom-5 right-5 z-50 bg-[#10153A] text-white px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2">

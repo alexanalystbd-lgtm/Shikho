@@ -5,10 +5,7 @@ import {
   BookOpen,
   GraduationCap,
   Landmark,
-  HeartPulse,
-  Cog,
   Briefcase,
-  ShoppingCart,
   Megaphone,
   Gift,
   ClipboardCheck,
@@ -28,6 +25,9 @@ import {
   CircularItem,
   PageId,
   ProductItem,
+  getCircularSourceHost,
+  getCircularStatus,
+  sortCircularsByRecency,
 } from '../data/exposeData';
 import { useLanguage } from '../i18n/LanguageContext';
 
@@ -35,7 +35,6 @@ interface HomeViewProps {
   circulars: CircularItem[];
   onNavigate: (page: PageId) => void;
   onSelectCategory: (cat: CategoryKey) => void;
-  onAddToCart: (product: ProductItem) => void;
   onSearchSubmit: (query: string) => void;
   onOpenCircular: (circular: CircularItem) => void;
   onOpenProduct: (product: ProductItem) => void;
@@ -43,11 +42,10 @@ interface HomeViewProps {
 }
 
 const CAT_LABELS_BN: Record<string, { title: string; subtitle: string }> = {
-  school: { title: 'স্কুল', subtitle: '৬ষ্ঠ–১০ম শ্রেণি' },
+  primary: { title: 'প্রাথমিক', subtitle: '১ম–৫ম শ্রেণি' },
+  school: { title: 'মাধ্যমিক', subtitle: '৬ষ্ঠ–১০ম শ্রেণি' },
   college: { title: 'কলেজ', subtitle: 'এইচএসসি' },
   university: { title: 'বিশ্ববিদ্যালয়', subtitle: 'ভর্তি প্রস্তুতি' },
-  medical: { title: 'মেডিকেল', subtitle: 'ভর্তি প্রস্তুতি' },
-  engineering: { title: 'ইঞ্জিনিয়ারিং', subtitle: 'ভর্তি প্রস্তুতি' },
   'job-prep': { title: 'চাকরি', subtitle: 'প্রস্তুতি' },
 };
 
@@ -55,7 +53,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
   circulars,
   onNavigate,
   onSelectCategory,
-  onAddToCart,
   onSearchSubmit,
   onOpenCircular,
   onOpenProduct,
@@ -68,22 +65,24 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [heroImgFailed, setHeroImgFailed] = useState(false);
 
   const featuredProducts = PRODUCTS.filter((p) => p.featured).slice(0, 4);
-  const admissionCirculars = circulars.filter((c) => c.kind === 'admission').slice(0, 3);
-  const jobCirculars = circulars.filter((c) => c.kind === 'job').slice(0, 3);
+  const admissionCirculars = sortCircularsByRecency(
+    circulars.filter((c) => c.kind === 'admission' && getCircularStatus(c) !== 'expired'),
+  ).slice(0, 3);
+  const jobCirculars = sortCircularsByRecency(
+    circulars.filter((c) => c.kind === 'job' && getCircularStatus(c) !== 'expired'),
+  ).slice(0, 3);
 
   const renderCategoryIcon = (name: string, colorClass: string) => {
     const props = { className: `w-7 h-7 ${colorClass}` };
     switch (name) {
+      case 'primary':
+        return <BookOpen {...props} />;
       case 'school':
         return <GraduationCap {...props} />;
       case 'college':
         return <Layers {...props} />;
       case 'university':
         return <Landmark {...props} />;
-      case 'medical':
-        return <HeartPulse {...props} />;
-      case 'engineering':
-        return <Cog {...props} />;
       default:
         return <Briefcase {...props} />;
     }
@@ -164,8 +163,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
           onSubmit={handleSearch}
           className="bg-white rounded-2xl shadow-lg border border-[#E5E8F5] p-2 flex items-center gap-2"
         >
+          <label htmlFor="home-search-input" className="sr-only">
+            {t('ই-বুক, নোটস বা চাকরির বিজ্ঞপ্তি খুঁজুন', 'Search ebooks, handnotes, or job circulars')}
+          </label>
           <Search className="w-4 h-4 text-[#2540C8] ml-3 shrink-0" />
           <input
+            id="home-search-input"
             ref={searchInputRef}
             type="text"
             value={searchText}
@@ -178,7 +181,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           />
           <button
             type="submit"
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#2540C8] hover:bg-[#C02080] text-white text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Search className="w-3.5 h-3.5" />
             <span>{t('খুঁজুন', 'Search')}</span>
@@ -199,7 +202,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <span className="hidden sm:block h-[2px] w-28 bg-gradient-to-l from-transparent to-[#2540C8]/50" />
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
           {CATEGORIES.map((cat) => {
             const bn = CAT_LABELS_BN[cat.id];
             return (
@@ -207,7 +210,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 key={cat.id}
                 type="button"
                 onClick={() => onSelectCategory(cat.id)}
-                className={`${cat.bgClass} rounded-xl p-4 border border-[#EAEFF7] hover:-translate-y-0.5 hover:shadow-md transition-all flex flex-col items-center text-center gap-2 cursor-pointer`}
+                className={`${cat.bgClass} rounded-xl p-4 border border-[#EAEFF7] hover:border-[#C02080]/45 hover:-translate-y-0.5 hover:shadow-md transition-all flex flex-col items-center text-center gap-2 cursor-pointer`}
               >
                 <div className="w-11 h-11 rounded-xl flex items-center justify-center">
                   {renderCategoryIcon(cat.iconName, cat.iconColorClass)}
@@ -245,65 +248,89 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {featuredProducts.map((product) => (
-            <article
-              key={product.id}
-              className="bg-white rounded-2xl border border-[#E5E8F5] shadow-xs p-3.5 hover:-translate-y-0.5 hover:shadow-md transition-all flex flex-col"
-            >
-              <button
-                type="button"
-                onClick={() => onOpenProduct(product)}
-                className="bg-[#F4F5FA] rounded-xl p-4 flex items-center justify-center aspect-[4/4] overflow-hidden cursor-pointer"
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
+          {featuredProducts.map((product) => {
+            const discountPct = Math.max(
+              0,
+              Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100),
+            );
+            return (
+              <article
+                key={product.id}
+                className="bg-white rounded-2xl border border-[#E5E8F5] shadow-xs p-3.5 hover:shadow-md transition-all flex flex-col h-full"
               >
-                <img
-                  src={product.image}
-                  alt={product.title}
-                  referrerPolicy="no-referrer"
-                  className="h-full w-auto object-contain rounded-md shadow-sm"
-                />
-              </button>
-
-              <div className="pt-3.5 flex-1 flex flex-col justify-between gap-3">
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => onOpenProduct(product)}
-                    className="text-left font-display text-sm font-bold text-[#1E2557] hover:text-[#C02080] transition-colors cursor-pointer"
-                  >
-                    {product.title}
-                  </button>
-                  <p className="text-[11px] font-medium text-[#5A5F76] mt-0.5">
-                    {product.type === 'Handnote'
-                      ? t('হ্যান্ডনোট', 'Notes')
-                      : product.type === 'Ebook'
-                        ? t('ই-বুক', 'Ebook')
-                        : t('হ্যান্ডবুক', product.type)}
-                  </p>
-                </div>
-
-                <div className="space-y-2.5">
-                  <div className="flex items-baseline gap-2 tabular-nums">
-                    <span className="text-base font-extrabold text-[#2540C8]">
-                      ৳{product.price}
+                <button
+                  type="button"
+                  onClick={() => onOpenProduct(product)}
+                  aria-label={t(`${product.title} বিস্তারিত দেখুন`, `View details for ${product.title}`)}
+                  className="relative bg-[#F4F5FA] rounded-xl aspect-[3/4] overflow-hidden cursor-pointer block w-full"
+                >
+                  {discountPct > 0 && (
+                    <span className="absolute top-2.5 left-2.5 z-10 px-2 py-0.5 rounded-md bg-[#C02080] text-white text-[11px] font-bold tabular-nums">
+                      -{discountPct}%
                     </span>
-                    <span className="text-xs text-[#5A5F76] line-through">
-                      ৳{product.originalPrice}
-                    </span>
+                  )}
+                  <img
+                    src={product.image}
+                    alt={`${product.title} — ${product.type} cover`}
+                    referrerPolicy="no-referrer"
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-cover transition-transform duration-150 hover:scale-[1.03]"
+                  />
+                </button>
+
+                <div className="pt-3.5 flex-1 flex flex-col gap-2">
+                  <div>
+                    <p className="text-[11px] font-medium text-[#5A5F76] mb-1 truncate">
+                      {product.type === 'Handnote'
+                        ? t('হ্যান্ডনোট', 'Notes')
+                        : product.type === 'Ebook'
+                          ? t('ই-বুক', 'Ebook')
+                          : t('হ্যান্ডবুক', product.type)}{' '}
+                      · {product.classLabel}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => onOpenProduct(product)}
+                      className="text-left block w-full cursor-pointer"
+                    >
+                      <h3 className="font-display text-sm sm:text-[15px] font-bold text-[#1E2557] hover:text-[#C02080] transition-colors line-clamp-2 min-h-[2.6em] leading-snug">
+                        {product.title}
+                      </h3>
+                    </button>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => onAddToCart(product)}
-                    className="w-full py-2.5 px-4 rounded-lg bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                  >
-                    <ShoppingCart className="w-3.5 h-3.5" />
-                    <span>{t('কার্টে যোগ করুন', 'Add to Cart')}</span>
-                  </button>
+                  <div className="mt-auto pt-2.5 border-t border-[#ECEEF6] space-y-2.5">
+                    <div className="flex items-baseline justify-between gap-2 tabular-nums">
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-base font-extrabold text-[#2540C8]">
+                          ৳{product.price}
+                        </span>
+                        {product.originalPrice > product.price && (
+                          <span className="text-xs text-[#5A5F76] line-through">
+                            ৳{product.originalPrice}
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-[11px] text-[#5A5F76]">
+                        {product.pages}p
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => onOpenProduct(product)}
+                      className="w-full py-2.5 px-4 rounded-lg bg-[#2540C8] hover:bg-[#C02080] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    >
+                      <Zap className="w-3.5 h-3.5 shrink-0" />
+                      <span>{t('এখনই কিনুন', 'Buy Now')}</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
       </section>
 
@@ -321,7 +348,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </div>
               <button
                 type="button"
-                onClick={() => onNavigate('jobs')}
+                onClick={() => onNavigate('admission')}
                 className="inline-flex items-center gap-1 text-xs font-bold text-[#2540C8] hover:text-[#C02080] whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <span>{t('সব দেখুন', 'View All')}</span>
@@ -330,26 +357,49 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
 
             <div className="divide-y divide-[#ECEEF6]">
-              {admissionCirculars.map((item, idx) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onOpenCircular(item)}
-                  className="w-full py-2.5 flex items-center justify-between gap-3 text-left hover:bg-[#F4F5FA] px-2 rounded-lg transition-colors cursor-pointer"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    {idx === 0 && <GraduationCap className="w-4 h-4 text-[#2540C8] shrink-0" />}
-                    {idx === 1 && <HeartPulse className="w-4 h-4 text-[#C02080] shrink-0" />}
-                    {idx >= 2 && <Cog className="w-4 h-4 text-[#233488] shrink-0" />}
-                    <span className="text-xs sm:text-sm font-semibold text-[#1F243D] truncate">
-                      {item.title}
+              {admissionCirculars.map((item, idx) => {
+                const status = getCircularStatus(item);
+                const sourceHost = getCircularSourceHost(item.applyUrl);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => onOpenCircular(item)}
+                    className="w-full py-3 flex items-start justify-between gap-3 text-left hover:bg-[#FDF2F8] px-2 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <span className="mt-0.5 shrink-0">
+                        {idx === 0 && <GraduationCap className="w-4 h-4 text-[#2540C8]" />}
+                        {idx === 1 && <Landmark className="w-4 h-4 text-[#C02080]" />}
+                        {idx >= 2 && <BookOpen className="w-4 h-4 text-[#233488]" />}
+                      </span>
+                      <div className="min-w-0 space-y-0.5">
+                        <p className="text-xs sm:text-sm font-semibold text-[#1F243D] truncate">
+                          {item.title}
+                        </p>
+                        <p className="text-[11px] text-[#5A5F76] truncate">
+                          {t('উৎস:', 'Source:')} {item.organization} · {sourceHost}
+                        </p>
+                        <p className="text-[11px] text-[#5A5F76] tabular-nums">
+                          {t('প্রকাশ:', 'Published:')} {item.date} ·{' '}
+                          <span className="font-semibold text-[#C02080]">
+                            {t('শেষ:', 'Deadline:')} {item.deadline}
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap shrink-0 ${
+                        status === 'upcoming'
+                          ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                          : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      }`}
+                    >
+                      {status === 'upcoming' ? t('আসন্ন', 'Upcoming') : t('চলমান', 'Active')}
                     </span>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-md bg-[#F4F5FA] text-[11px] font-medium text-[#4B526E] whitespace-nowrap shrink-0 tabular-nums">
-                    {item.date}
-                  </span>
-                </button>
-              ))}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -373,26 +423,49 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
 
             <div className="divide-y divide-[#ECEEF6]">
-              {jobCirculars.map((item, idx) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onOpenCircular(item)}
-                  className="w-full py-2.5 flex items-center justify-between gap-3 text-left hover:bg-[#F4F5FA] px-2 rounded-lg transition-colors cursor-pointer"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    {idx === 0 && <Landmark className="w-4 h-4 text-[#233488] shrink-0" />}
-                    {idx === 1 && <Briefcase className="w-4 h-4 text-[#2540C8] shrink-0" />}
-                    {idx >= 2 && <GraduationCap className="w-4 h-4 text-[#C02080] shrink-0" />}
-                    <span className="text-xs sm:text-sm font-semibold text-[#1F243D] truncate">
-                      {item.title}
+              {jobCirculars.map((item, idx) => {
+                const status = getCircularStatus(item);
+                const sourceHost = getCircularSourceHost(item.applyUrl);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => onOpenCircular(item)}
+                    className="w-full py-3 flex items-start justify-between gap-3 text-left hover:bg-[#FDF2F8] px-2 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <span className="mt-0.5 shrink-0">
+                        {idx === 0 && <Landmark className="w-4 h-4 text-[#233488]" />}
+                        {idx === 1 && <Briefcase className="w-4 h-4 text-[#2540C8]" />}
+                        {idx >= 2 && <GraduationCap className="w-4 h-4 text-[#C02080]" />}
+                      </span>
+                      <div className="min-w-0 space-y-0.5">
+                        <p className="text-xs sm:text-sm font-semibold text-[#1F243D] truncate">
+                          {item.title}
+                        </p>
+                        <p className="text-[11px] text-[#5A5F76] truncate">
+                          {t('উৎস:', 'Source:')} {item.organization} · {sourceHost}
+                        </p>
+                        <p className="text-[11px] text-[#5A5F76] tabular-nums">
+                          {t('প্রকাশ:', 'Published:')} {item.date} ·{' '}
+                          <span className="font-semibold text-[#C02080]">
+                            {t('শেষ:', 'Deadline:')} {item.deadline}
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap shrink-0 ${
+                        status === 'upcoming'
+                          ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                          : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      }`}
+                    >
+                      {status === 'upcoming' ? t('আসন্ন', 'Upcoming') : t('চলমান', 'Active')}
                     </span>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-md bg-[#F4F5FA] text-[11px] font-medium text-[#4B526E] whitespace-nowrap shrink-0 tabular-nums">
-                    {item.date}
-                  </span>
-                </button>
-              ))}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -438,7 +511,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('free-resources')}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#16A34A] hover:bg-[#C02080] text-white text-xs font-semibold transition-colors cursor-pointer"
               >
                 <span>{t('ফ্রি রিসোর্স দেখুন', 'Explore Free Resources')}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -504,7 +577,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('model-test')}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#7C3AED] hover:bg-[#C02080] text-white text-xs font-semibold transition-colors cursor-pointer"
               >
                 <span>{t('পরীক্ষা শুরু করুন', 'Start Test')}</span>
                 <ArrowRight className="w-3.5 h-3.5" />

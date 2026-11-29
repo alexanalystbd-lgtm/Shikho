@@ -1,29 +1,18 @@
-import React, { useState } from 'react';
-import { X, Plus, Minus, Trash2, CheckCircle2, Download, ShieldCheck } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { X, CheckCircle2, Download, ShieldCheck, BookOpen } from 'lucide-react';
 import { ProductItem } from '../data/exposeData';
 import { useLanguage } from '../i18n/LanguageContext';
 
-export interface CartEntry {
-  product: ProductItem;
-  quantity: number;
-}
-
-interface CartDrawerProps {
+interface CheckoutDrawerProps {
   open: boolean;
+  product: ProductItem | null;
   onClose: () => void;
-  items: CartEntry[];
-  onUpdateQty: (productId: string, delta: number) => void;
-  onRemove: (productId: string) => void;
-  onClearCart: () => void;
 }
 
-export const CartDrawer: React.FC<CartDrawerProps> = ({
+export const CartDrawer: React.FC<CheckoutDrawerProps> = ({
   open,
+  product,
   onClose,
-  items,
-  onUpdateQty,
-  onRemove,
-  onClearCart,
 }) => {
   const { t } = useLanguage();
   const [customerName, setCustomerName] = useState('');
@@ -34,13 +23,19 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const [discountApplied, setDiscountApplied] = useState(false);
   const [orderCompleted, setOrderCompleted] = useState<{
     orderId: string;
-    purchasedItems: CartEntry[];
+    purchasedProduct: ProductItem;
     total: number;
   } | null>(null);
 
-  if (!open) return null;
+  useEffect(() => {
+    if (open) {
+      setOrderCompleted(null);
+    }
+  }, [open, product?.id]);
 
-  const subtotal = items.reduce((acc, item) => acc + item.product.price * item.quantity, 0);
+  if (!open || !product) return null;
+
+  const subtotal = product.price;
   const discount = discountApplied ? Math.round(subtotal * 0.1) : 0;
   const total = Math.max(0, subtotal - discount);
 
@@ -52,30 +47,29 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
   const handleCheckout = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customerName.trim() || !customerEmail.trim() || items.length === 0) return;
+    if (!customerName.trim() || !customerEmail.trim()) return;
 
     const orderId = `EXP-${Math.floor(100000 + Math.random() * 900000)}`;
     setOrderCompleted({
       orderId,
-      purchasedItems: [...items],
+      purchasedProduct: product,
       total,
     });
-    onClearCart();
   };
 
-  const triggerSamplePdfDownload = (product: ProductItem) => {
+  const triggerSamplePdfDownload = (item: ProductItem) => {
     const content = [
       `EXPOSE EDUCATIONAL PLATFORM — DIGITAL HANDNOTE & PDF`,
-      `Title: ${product.title}`,
-      `Class/Level: ${product.classLabel}`,
-      `Author: ${product.author}`,
-      `Format: PDF (${product.pages} pages, ${product.fileSize})`,
+      `Title: ${item.title}`,
+      `Class/Level: ${item.classLabel}`,
+      `Author: ${item.author}`,
+      `Format: PDF (${item.pages} pages, ${item.fileSize})`,
       ``,
       `Summary:`,
-      product.description,
+      item.description,
       ``,
       `Included Chapters:`,
-      ...product.chapters.map((ch, i) => `  ${i + 1}. ${ch}`),
+      ...item.chapters.map((ch, i) => `  ${i + 1}. ${ch}`),
       ``,
       `Thank you for studying with Expose!`,
     ].join('\n');
@@ -84,7 +78,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${product.id}-handnote-preview.txt`;
+    a.download = `${item.id}-full-edition.txt`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -103,28 +97,28 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             <h2 className="font-display text-lg font-bold text-[#1F243D]">
               {orderCompleted
                 ? t('অর্ডার নিশ্চিত হয়েছে', 'Order Confirmed')
-                : t('আপনার স্টাডি কার্ট', 'Your Study Cart')}
+                : t('তাৎক্ষণিক চেকআউট', 'Instant Buy Now Checkout')}
             </h2>
             <p className="text-xs text-[#5A5F76]">
               {orderCompleted
                 ? t(
                     'তাৎক্ষণিক পিডিএফ হ্যান্ডনোট ডাউনলোড আনলক হয়েছে',
-                    'Instant PDF handnote downloads unlocked',
+                    'Instant PDF handnote download unlocked',
                   )
                 : t(
-                    'অর্ডার সম্পন্ন হলেই ডিজিটাল পিডিএফ ও হ্যান্ডনোট পেয়ে যাবেন',
-                    'Digital PDFs & class handnotes delivered immediately',
+                    'অর্ডার সম্পন্ন হলেই সম্পূর্ণ ডিজিটাল পিডিএফ পেয়ে যাবেন',
+                    'Full digital PDF unlocked immediately after payment',
                   )}
             </p>
           </div>
           <button
             type="button"
-            aria-label={t('কার্ট বন্ধ করুন', 'Close cart')}
+            aria-label={t('চেকআউট বন্ধ করুন', 'Close checkout')}
             onClick={() => {
               setOrderCompleted(null);
               onClose();
             }}
-            className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+            className="p-2 rounded-lg text-slate-500 hover:bg-[#FDF2F8] hover:text-[#C02080] transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -153,103 +147,56 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
               <div className="space-y-3">
                 <h3 className="text-sm font-semibold text-[#1F243D]">
-                  {t('আপনার ডিজিটাল হ্যান্ডনোট ও পিডিএফ', 'Your Digital Handnotes & PDFs')}
+                  {t('আপনার ডিজিটাল হ্যান্ডনোট ও পিডিএফ', 'Your Digital Handnote & PDF')}
                 </h3>
-                {orderCompleted.purchasedItems.map(({ product }) => (
-                  <div
-                    key={product.id}
-                    className="p-3.5 rounded-xl border border-[#E2E8F0] flex items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[#1F243D] truncate">
-                        {product.title}
-                      </p>
-                      <p className="text-xs text-[#5A5F76]">
-                        {product.pages} {t('পৃষ্ঠা', 'pages')} · {product.fileSize}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => triggerSamplePdfDownload(product)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-xs font-semibold shrink-0 cursor-pointer"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>{t('ডাউনলোড', 'Download')}</span>
-                    </button>
+                <div className="p-4 rounded-xl border border-[#E2E8F0] flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[#1F243D] truncate">
+                      {orderCompleted.purchasedProduct.title}
+                    </p>
+                    <p className="text-xs text-[#5A5F76]">
+                      {orderCompleted.purchasedProduct.pages} {t('পৃষ্ঠা', 'pages')} ·{' '}
+                      {orderCompleted.purchasedProduct.fileSize}
+                    </p>
                   </div>
-                ))}
+                  <button
+                    type="button"
+                    onClick={() => triggerSamplePdfDownload(orderCompleted.purchasedProduct)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#2540C8] hover:bg-[#C02080] text-white text-xs font-semibold transition-colors shrink-0 cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>{t('ডাউনলোড', 'Download')}</span>
+                  </button>
+                </div>
               </div>
-            </div>
-          ) : items.length === 0 ? (
-            <div className="py-16 text-center space-y-3">
-              <p className="text-sm font-medium text-slate-700">
-                {t('আপনার কার্ট বর্তমানে খালি।', 'Your cart is currently empty.')}
-              </p>
-              <p className="text-xs text-[#5A5F76]">
-                {t(
-                  'শুরু করতে শ্রেণিভিত্তিক হ্যান্ডনোট, এইচএসসি গাইড বা বিসিএস পিডিএফ যোগ করুন।',
-                  'Add class-wise handnotes, HSC guides, or BCS PDFs to get started.',
-                )}
-              </p>
             </div>
           ) : (
             <>
-              <div className="space-y-3">
-                {items.map(({ product, quantity }) => (
-                  <div
-                    key={product.id}
-                    className="p-3 rounded-xl border border-[#E2E8F0] flex items-center gap-3.5"
-                  >
-                    <img
-                      src={product.image}
-                      alt={product.title}
-                      referrerPolicy="no-referrer"
-                      className="w-14 h-18 object-cover rounded-lg bg-slate-100 shrink-0"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-[#1F243D] truncate">
-                        {product.title}
-                      </p>
-                      <p className="text-xs text-[#5A5F76]">
-                        {product.type} · {product.classLabel}
-                      </p>
-                      <div className="mt-2 flex items-center justify-between">
-                        <span className="text-sm font-bold text-[#2540C8] tabular-nums">
-                          ৳{product.price * quantity}
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            aria-label={t('পরিমাণ কমান', 'Decrease quantity')}
-                            onClick={() => onUpdateQty(product.id, -1)}
-                            className="w-7 h-7 rounded-md border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50 cursor-pointer"
-                          >
-                            <Minus className="w-3.5 h-3.5" />
-                          </button>
-                          <span className="text-xs font-semibold w-5 text-center tabular-nums">
-                            {quantity}
-                          </span>
-                          <button
-                            type="button"
-                            aria-label={t('পরিমাণ বাড়ান', 'Increase quantity')}
-                            onClick={() => onUpdateQty(product.id, 1)}
-                            className="w-7 h-7 rounded-md border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50 cursor-pointer"
-                          >
-                            <Plus className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={t('আইটেম সরান', 'Remove item')}
-                            onClick={() => onRemove(product.id)}
-                            className="w-7 h-7 rounded-md text-rose-500 hover:bg-rose-50 flex items-center justify-center ml-1 cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
+              {/* Selected Product Card */}
+              <div className="p-3.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] flex items-center gap-3.5">
+                <img
+                  src={product.image}
+                  alt={product.title}
+                  referrerPolicy="no-referrer"
+                  className="w-16 h-20 object-cover rounded-lg bg-slate-100 shrink-0"
+                />
+                <div className="flex-1 min-w-0 space-y-1">
+                  <p className="text-[11px] font-bold text-[#C02080] truncate">
+                    {product.type} · {product.classLabel}
+                  </p>
+                  <p className="text-sm font-bold text-[#1E2557] leading-snug line-clamp-2">
+                    {product.title}
+                  </p>
+                  <div className="flex items-center justify-between pt-0.5 text-xs">
+                    <span className="inline-flex items-center gap-1 text-[#5A5F76] tabular-nums">
+                      <BookOpen className="w-3.5 h-3.5 text-[#2540C8]" />
+                      {product.pages} {t('পৃষ্ঠা', 'pages')} · {product.fileSize}
+                    </span>
+                    <span className="text-sm font-extrabold text-[#2540C8] tabular-nums">
+                      ৳{product.price}
+                    </span>
                   </div>
-                ))}
+                </div>
               </div>
 
               {/* Promo Code */}
@@ -264,7 +211,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 <button
                   type="button"
                   onClick={handleApplyPromo}
-                  className="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold cursor-pointer"
+                  className="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-[#C02080] text-slate-800 hover:text-white text-xs font-semibold transition-colors cursor-pointer"
                 >
                   {t('প্রয়োগ করুন', 'Apply')}
                 </button>
@@ -309,7 +256,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       className={`py-2 px-3 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
                         paymentMethod === method
                           ? 'border-[#2540C8] bg-[#EEF5FF] text-[#2540C8]'
-                          : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                          : 'border-slate-200 text-slate-600 hover:bg-[#FDF2F8] hover:text-[#C02080] hover:border-[#C02080]/40'
                       }`}
                     >
                       {t(paymentLabels[method].bn, paymentLabels[method].en)}
@@ -321,11 +268,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
           )}
         </div>
 
-        {!orderCompleted && items.length > 0 && (
+        {!orderCompleted && (
           <div className="p-6 border-t border-slate-200 bg-slate-50 space-y-3">
             <div className="space-y-1 text-sm">
               <div className="flex justify-between text-slate-600">
-                <span>{t('সাবটোটাল', 'Subtotal')}</span>
+                <span>{t('বইয়ের মূল্য', 'Ebook Price')}</span>
                 <span className="tabular-nums">৳{subtotal}</span>
               </div>
               {discountApplied && (
@@ -342,7 +289,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             <button
               type="submit"
               form="checkout-form"
-              className="w-full py-3 rounded-lg bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="w-full py-3 rounded-lg bg-[#C02080] hover:bg-[#9E1667] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <ShieldCheck className="w-4 h-4" />
               <span>{t('অর্ডার সম্পন্ন করুন ও পিডিএফ ডাউনলোড করুন', 'Complete Order & Download PDF')}</span>

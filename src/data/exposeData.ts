@@ -1,6 +1,7 @@
 export type PageId =
   | 'home'
   | 'ebooks'
+  | 'ebook-details'
   | 'academic'
   | 'admission'
   | 'jobs'
@@ -11,11 +12,10 @@ export type PageId =
 
 export type CategoryKey =
   | 'all'
+  | 'primary'
   | 'school'
   | 'college'
   | 'university'
-  | 'medical'
-  | 'engineering'
   | 'job-prep';
 
 export interface CategoryItem {
@@ -24,7 +24,16 @@ export interface CategoryItem {
   subtitle: string;
   bgClass: string;
   iconColorClass: string;
-  iconName: 'school' | 'college' | 'university' | 'medical' | 'engineering' | 'job';
+  iconName: 'primary' | 'school' | 'college' | 'university' | 'job';
+}
+
+export interface ProductPreviewPage {
+  pageNumber: number;
+  chapterTag: string;
+  heading: string;
+  content: string[];
+  highlightTitle: string;
+  highlightBody: string;
 }
 
 export interface ProductItem {
@@ -42,6 +51,7 @@ export interface ProductItem {
   author: string;
   description: string;
   chapters: string[];
+  previewPages: ProductPreviewPage[];
   featured?: boolean;
   rating: number;
   reviewCount: number;
@@ -87,7 +97,7 @@ export interface QuizQuestion {
 
 export interface ModelTestSet {
   id: string;
-  categoryTag: 'ssc-hsc' | 'admission' | 'medical-eng' | 'job-prep' | 'english-gk';
+  categoryTag: 'ssc-hsc' | 'admission' | 'job-prep' | 'english-gk';
   title: string;
   subtitle: string;
   durationMinutes: number;
@@ -98,10 +108,117 @@ export interface ModelTestSet {
 export const HERO_STUDENT_IMAGE = '/src/assets/images/hero_banner_clean_1795801716209.jpg';
 export const EBOOK_HERO_IMAGE = '/src/assets/images/ebook_hero_student_1795848772296.jpg';
 
+export interface MembershipConfig {
+  enabled: boolean;
+  monthlyPrice: number | null;
+  annualPrice: number | null;
+  currencySymbol: string;
+}
+
+export const MEMBERSHIP_CONFIG: MembershipConfig = {
+  enabled: true,
+  monthlyPrice: null,
+  annualPrice: null,
+  currencySymbol: '৳',
+};
+
+export type CircularStatus = 'active' | 'upcoming' | 'expired';
+
+function parseDisplayDate(raw: string): Date | null {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.toLowerCase().includes('open')) return null;
+  const parsed = new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+export function getCircularStatus(
+  item: CircularItem,
+  referenceDate: Date = new Date(),
+): CircularStatus {
+  const todayStart = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate(),
+  );
+
+  const deadlineDate = parseDisplayDate(item.deadline);
+  if (deadlineDate) {
+    const deadlineEnd = new Date(
+      deadlineDate.getFullYear(),
+      deadlineDate.getMonth(),
+      deadlineDate.getDate(),
+      23,
+      59,
+      59,
+      999,
+    );
+    if (deadlineEnd.getTime() < todayStart.getTime()) {
+      return 'expired';
+    }
+  }
+
+  const publishedDate = parseDisplayDate(item.date);
+  if (publishedDate) {
+    const todayEnd = new Date(
+      referenceDate.getFullYear(),
+      referenceDate.getMonth(),
+      referenceDate.getDate(),
+      23,
+      59,
+      59,
+      999,
+    );
+    if (publishedDate.getTime() > todayEnd.getTime()) {
+      return 'upcoming';
+    }
+  }
+
+  return 'active';
+}
+
+export function getCircularSourceHost(applyUrl: string): string {
+  try {
+    const url = new URL(applyUrl);
+    return url.hostname.replace(/^www\./, '');
+  } catch {
+    return applyUrl;
+  }
+}
+
+export function sortCircularsByRecency(
+  items: CircularItem[],
+  referenceDate: Date = new Date(),
+): CircularItem[] {
+  const statusRank: Record<CircularStatus, number> = {
+    active: 0,
+    upcoming: 1,
+    expired: 2,
+  };
+
+  return [...items].sort((a, b) => {
+    const sa = getCircularStatus(a, referenceDate);
+    const sb = getCircularStatus(b, referenceDate);
+    if (statusRank[sa] !== statusRank[sb]) {
+      return statusRank[sa] - statusRank[sb];
+    }
+    const da = parseDisplayDate(a.date)?.getTime() ?? 0;
+    const db = parseDisplayDate(b.date)?.getTime() ?? 0;
+    return db - da;
+  });
+}
+
 export const CATEGORIES: CategoryItem[] = [
   {
+    id: 'primary',
+    title: 'Primary',
+    subtitle: 'Class 1–5',
+    bgClass: 'bg-[#FFFBEB]',
+    iconColorClass: 'text-[#D97706]',
+    iconName: 'primary',
+  },
+  {
     id: 'school',
-    title: 'School',
+    title: 'Secondary',
     subtitle: 'Class 6–10',
     bgClass: 'bg-[#EFF6FF]',
     iconColorClass: 'text-[#2563EB]',
@@ -122,22 +239,6 @@ export const CATEGORIES: CategoryItem[] = [
     bgClass: 'bg-[#F5F3FF]',
     iconColorClass: 'text-[#7C3AED]',
     iconName: 'university',
-  },
-  {
-    id: 'medical',
-    title: 'Medical',
-    subtitle: 'Admission',
-    bgClass: 'bg-[#FEF2F2]',
-    iconColorClass: 'text-[#DC2626]',
-    iconName: 'medical',
-  },
-  {
-    id: 'engineering',
-    title: 'Engineering',
-    subtitle: 'Admission',
-    bgClass: 'bg-[#FFFBEB]',
-    iconColorClass: 'text-[#D97706]',
-    iconName: 'engineering',
   },
   {
     id: 'job-prep',
@@ -171,6 +272,52 @@ export const PRODUCTS: ProductItem[] = [
       'Ch 7–10: Thermodynamics, Optics & Modern Physics',
       'Board CQ & Admission Formula Bank (2018–2025)',
     ],
+    previewPages: [
+      {
+        pageNumber: 1,
+        chapterTag: 'Page 1 · Chapter 2: Vectors',
+        heading: 'Vector Addition & Resultant Direction',
+        content: [
+          'When two vectors P and Q act at an angle α, their resultant vector R forms a diagonal of the parallelogram.',
+          'Special cases used repeatedly in HSC Board MCQs: when α = 0°, Rmax = P + Q; when α = 180°, Rmin = |P - Q|; when α = 90°, R = √(P² + Q²).',
+        ],
+        highlightTitle: 'Core Resultant Formula',
+        highlightBody: 'R = √(P² + Q² + 2PQ cos α)   |   tan θ = (Q sin α) / (P + Q cos α)',
+      },
+      {
+        pageNumber: 2,
+        chapterTag: 'Page 2 · Chapter 3: Dynamics',
+        heading: 'Projectile Motion — Time of Flight & Maximum Range',
+        content: [
+          'A projectile launched with initial velocity v₀ at angle θ₀ moves under constant downward gravitational acceleration g = 9.8 m/s².',
+          'At maximum height H, the vertical component of velocity becomes zero (vy = 0), while horizontal velocity remains constant (v₀ cos θ₀).',
+        ],
+        highlightTitle: 'Board Exam Shortcut Sheet',
+        highlightBody: 'T = (2v₀ sin θ₀)/g   ·   H = (v₀² sin² θ₀)/(2g)   ·   R = (v₀² sin 2θ₀)/g  (Max R at θ₀ = 45°)',
+      },
+      {
+        pageNumber: 3,
+        chapterTag: 'Page 3 · Board CQ Solved Example',
+        heading: 'Worked Creative Question (Dhaka Board Pattern)',
+        content: [
+          'Problem: A boat crosses a 600 m wide river flowing at 3 m/s. The boatman rows at 5 m/s perpendicular to the current.',
+          'Step 1: Time to cross = width / vertical velocity = 600 / 5 = 120 seconds. Step 2: Downstream drift = v_river × t = 3 × 120 = 360 m.',
+        ],
+        highlightTitle: 'Key Tip for 4/4 Marks in CQ',
+        highlightBody: 'To reach directly opposite on the other bank, row upstream at cos α = -u / v (requires v > u).',
+      },
+      {
+        pageNumber: 4,
+        chapterTag: 'Page 4 · Practice MCQ & Answer',
+        heading: 'High-Yield Chapter Assessment',
+        content: [
+          'Q: Two equal forces of 10 N act at an angle of 120°. What is the magnitude of their resultant force?',
+          'Solution: Since α = 120° and P = Q = 10 N, cos 120° = -0.5. Therefore R = √(100 + 100 - 100) = 10 N.',
+        ],
+        highlightTitle: 'Unlock Full 284-Page PDF',
+        highlightBody: 'Includes all 10 chapters of 1st & 2nd paper, 450+ solved MCQs, and 2018–2025 board CQ solutions.',
+      },
+    ],
     featured: true,
     rating: 4.9,
     reviewCount: 248,
@@ -196,6 +343,52 @@ export const PRODUCTS: ProductItem[] = [
       'Section B: English Grammar, Vocabulary & Analogy',
       'Section C: Bangladesh Affairs & Liberation War Timeline',
       'Section D: 10 Full BCS Preliminary Solved Papers',
+    ],
+    previewPages: [
+      {
+        pageNumber: 1,
+        chapterTag: 'Page 1 · Section A: Bangla Literature',
+        heading: 'প্রাচীন ও মধ্যযুগের বাংলা সাহিত্য — দ্রুত রিভিশন',
+        content: [
+          'চর্যাপদ বাংলা সাহিত্যের আদি নিদর্শন। ১৯০৭ সালে হরপ্রসাদ শাস্ত্রী নেপালের রাজদরবারের গ্রন্থাগার থেকে এটি আবিষ্কার করেন।',
+          'মোট সাড়ে ৪৬টি পদ পাওয়া গেছে; সর্বাধিক পদ রচনা করেন কাহ্নপা (১৩টি) এবং আদি কবি হিসেবে স্বীকৃত লুইপা।',
+        ],
+        highlightTitle: 'BPSC Preliminary Must-Know',
+        highlightBody: 'চর্যাপদের ভাষা: সান্ধ্য ভাষা (আলো-আঁধারি)  |  সম্পাদিত গ্রন্থ প্রকাশ: ১৯১৬ (বঙ্গীয় সাহিত্য পরিষদ)',
+      },
+      {
+        pageNumber: 2,
+        chapterTag: 'Page 2 · Section B: English Grammar',
+        heading: 'Subjunctive & Parallelism Rules for BCS',
+        content: [
+          'Verbs like suggest, insist, demand, recommend, and require followed by "that" take the base form of the verb (bare infinitive).',
+          'Example: "The committee recommended that the candidate submit (NOT submits) the revised dossier immediately."',
+        ],
+        highlightTitle: 'Memory Anchor',
+        highlightBody: 'It is imperative / essential / vital that + Subject + Base Verb (even for 3rd person singular or past context).',
+      },
+      {
+        pageNumber: 3,
+        chapterTag: 'Page 3 · Section C: Bangladesh Affairs',
+        heading: 'Constitution of Bangladesh — Key Articles',
+        content: [
+          'The Constitution of the People’s Republic of Bangladesh came into effect on 16 December 1972 with 11 Parts and 153 Articles.',
+          'Fundamental Rights are enshrined in Part III (Articles 26–47A), ensuring equality before law (Art. 27) and freedom of speech (Art. 39).',
+        ],
+        highlightTitle: 'High-Frequency Exam Articles',
+        highlightBody: 'Art. 7: Supremacy of Constitution  ·  Art. 21: Duties of Citizens  ·  Art. 77: Ombudsman  ·  Art. 137: BPSC',
+      },
+      {
+        pageNumber: 4,
+        chapterTag: 'Page 4 · Mental Ability & Math',
+        heading: 'Calendar & Clock Angle Shortcut',
+        content: [
+          'To find the angle between the hour and minute hand at H hours and M minutes, use the universal absolute formula.',
+          'Practice: At 4:20, θ = |30(4) - 5.5(20)| = |120 - 110| = 10 degrees.',
+        ],
+        highlightTitle: 'Unlock Full 412-Page Digest',
+        highlightBody: 'Access complete 10th–46th BCS solved question bank, Bangladesh & International Affairs maps, and ICT notes.',
+      },
     ],
     featured: true,
     rating: 4.9,
@@ -223,6 +416,52 @@ export const PRODUCTS: ProductItem[] = [
       'Trigonometry, Mensuration & Statistics',
       'All-Board Creative Question Bank',
     ],
+    previewPages: [
+      {
+        pageNumber: 1,
+        chapterTag: 'Page 1 · Chapter 3: Algebraic Expressions',
+        heading: 'মান নির্ণয়ের সকল অনুসিদ্ধান্ত (All Identities)',
+        content: [
+          'বীজগাণিতিক রাশির সৃজনশীল (খ) ও (গ) অংশে (x + 1/x) থেকে x², x³, x⁴ ও x⁵ এর মান নির্ণয় নিয়মিত আসে।',
+          'যদি x + 1/x = a হয়, তবে x² + 1/x² = a² - 2 এবং x³ + 1/x³ = a³ - 3a সূত্র দিয়ে কয়েক সেকেন্ডেই যাচাই করা যায়।',
+        ],
+        highlightTitle: 'x⁵ + 1/x⁵ দ্রুত নির্ণয় কৌশল',
+        highlightBody: 'x⁵ + 1/x⁵ = (x² + 1/x²)(x³ + 1/x³) - (x + 1/x)',
+      },
+      {
+        pageNumber: 2,
+        chapterTag: 'Page 2 · Chapter 8: Circle Theorems',
+        heading: 'উপপাদ্য ২০ — বৃত্তের কেন্দ্রস্থ ও বৃত্তস্থ কোণ',
+        content: [
+          'বৃত্তের একই চাপের উপর দণ্ডায়মান কেন্দ্রস্থ কোণ বৃত্তস্থ কোণের দ্বিগুণ। প্রমাণের জন্য বিন্দুগামী একটি ব্যাস টেনে বহিঃস্থ কোণের ধর্ম ব্যবহার করা হয়।',
+          'উপপাদ্যটি প্রমাণ করার সময় প্রতিটি ধাপের ডানপাশে [ত্রিভুজের বহিঃস্থ কোণ ধর্ম] ও [ব্যাসার্ধ সমান] যুক্তি উল্লেখ করতে হবে।',
+        ],
+        highlightTitle: 'জ্যামিতি পূর্ণ নম্বর টিপস',
+        highlightBody: '∠BOC = 2 × ∠BAC  |  অর্ধবৃত্তস্থ কোণ সর্বদা এক সমকোণ (90°)',
+      },
+      {
+        pageNumber: 3,
+        chapterTag: 'Page 3 · Chapter 9: Trigonometry',
+        heading: 'ত্রিকোণমিতিক অনুপাত ও প্রমাণ কৌশল',
+        content: [
+          '৯.১ ও ৯.২ অনুশীলনীর প্রমাণগুলোতে sin θ ও cos θ-তে রূপান্তর করলে জটিল ভগ্নাংশ সহজেই লঘিষ্ঠ আকারে আসে।',
+          'মানের ছক মনে রাখতে 0°, 30°, 45°, 60°, 90° এর জন্য √(0/4), √(1/4), √(2/4), √(3/4), √(4/4) নিয়ম অনুসরণ করুন।',
+        ],
+        highlightTitle: 'Three Pythagorean Identities',
+        highlightBody: 'sin²θ + cos²θ = 1   ·   1 + tan²θ = sec²θ   ·   1 + cot²θ = cosec²θ',
+      },
+      {
+        pageNumber: 4,
+        chapterTag: 'Page 4 · Statistics & Mensuration',
+        heading: 'পরিসংখ্যান: সংক্ষিপ্ত পদ্ধতিতে গড় ও মধ্যক',
+        content: [
+          'বোর্ড পরীক্ষার ১১ নম্বর সৃজনশীল প্রশ্নে শ্রেণি ব্যবধান ও গণসংখ্যা সারণি থেকে গড়, মধ্যক ও প্রচুরক নির্ণয় করতে বলা হয়।',
+          'মধ্যক = L + (n/2 - Fc) × h / fm সূত্র ব্যবহারের আগে ক্রমযোজিত গণসংখ্যা (Fc) সঠিকভাবে নির্ণয় করা জরুরি।',
+        ],
+        highlightTitle: 'Unlock Full 210-Page Handnote',
+        highlightBody: 'Get handwritten step-by-step proofs for every theorem, construction & all-board CQ solutions.',
+      },
+    ],
     featured: true,
     rating: 4.8,
     reviewCount: 194,
@@ -249,6 +488,52 @@ export const PRODUCTS: ProductItem[] = [
       'Modifiers, Connectors & Completing Sentences',
       'Admission & Job Exam Practice Drills',
     ],
+    previewPages: [
+      {
+        pageNumber: 1,
+        chapterTag: 'Page 1 · Chapter 1: Right Form of Verbs',
+        heading: 'Subject-Verb Agreement Golden Rules',
+        content: [
+          '1. When two subjects are joined by "along with, as well as, accompanied by, together with", the verb agrees with the FIRST subject.',
+          '2. Collective nouns (jury, committee, audience) take a singular verb when acting as one unit, and plural when divided.',
+        ],
+        highlightTitle: 'Classic Exam Trap',
+        highlightBody: 'The number of students IS increasing.   vs.   A number of students ARE absent.',
+      },
+      {
+        pageNumber: 2,
+        chapterTag: 'Page 2 · Conditionals Mastery',
+        heading: 'Zero, 1st, 2nd & 3rd Conditionals Matrix',
+        content: [
+          'Second Conditional expresses unreal present/future situations: If + Past Simple, Subject + would/could/might + Base Verb.',
+          'Third Conditional expresses unfulfilled past regrets: If + Past Perfect (had + V3), Subject + would have + V3.',
+        ],
+        highlightTitle: 'Inverted Third Conditional',
+        highlightBody: '"Had I known the deadline, I would have applied." (= If I had known...)',
+      },
+      {
+        pageNumber: 3,
+        chapterTag: 'Page 3 · HSC Modifiers & Completing Sentences',
+        heading: 'Pre-Modifiers vs. Post-Modifiers',
+        content: [
+          'An appositive renames the noun right beside it without needing a verb (e.g., "Dhaka, the capital of Bangladesh, ...").',
+          'Use "too ... to" for negative result and "so ... that" followed by a complete clause with can/could + not.',
+        ],
+        highlightTitle: 'Board Exam Pattern',
+        highlightBody: 'It is high time + Subject + Past Simple (V2)  |  Lest + Subject + should/might + Base Verb',
+      },
+      {
+        pageNumber: 4,
+        chapterTag: 'Page 4 · Admission Error Correction',
+        heading: 'Dangling Modifiers & Parallel Structure',
+        content: [
+          'The subject immediately following an introductory participial phrase must be the doer of that action.',
+          'Incorrect: "Walking down the street, the building looked tall." Correct: "Walking down the street, I saw the tall building."',
+        ],
+        highlightTitle: 'Unlock Full 164-Page Handbook',
+        highlightBody: 'Contains 40 grammar modules, 350+ appropriate prepositions, and board/DU practice sets.',
+      },
+    ],
     featured: true,
     rating: 4.8,
     reviewCount: 176,
@@ -264,7 +549,7 @@ export const PRODUCTS: ProductItem[] = [
     originalPrice: 110,
     pages: 138,
     fileSize: '8.2 MB',
-    image: '/src/assets/images/book_ssc_math_1795796452882.jpg',
+    image: '/src/assets/images/book_class8_science_1795856513547.jpg',
     accentBg: 'bg-[#F3F6FA]',
     author: 'Expose Junior Faculty',
     description:
@@ -273,6 +558,52 @@ export const PRODUCTS: ProductItem[] = [
       'Classification of Living Things & Cell Division',
       'Chemical Reactions, Acid-Base & Light',
       'Class 8 Algebra, Patterns & Circle Theorems',
+    ],
+    previewPages: [
+      {
+        pageNumber: 1,
+        chapterTag: 'Page 1 · Science Ch 1: Classification',
+        heading: 'প্রাণিজগতের শ্রেণিবিন্যাস (Animal Kingdom)',
+        content: [
+          'অ্যানিম্যালিয়া জগতের ৯টি প্রধান পর্ব রয়েছে: পরিফেরা, নিডারিয়া, প্লাটিহেলমিনথেস, নেমাটোডা, অ্যানেলিডা, আর্থ্রোপোডা, মলাস্কা, একাইনোডার্মাটা ও কর্ডাটা।',
+          'আর্থ্রোপোডা প্রাণিজগতের বৃহত্তম পর্ব—এদের সন্ধিযুক্ত উপাঙ্গ ও পুঞ্জাক্ষি থাকে (যেমন: প্রজাপতি, চিংড়ি, আরশোলা)।',
+        ],
+        highlightTitle: 'সহজ মনে রাখার ছক',
+        highlightBody: 'শ্রেণিবিন্যাসের জনক: ক্যারোলাস লিনিয়াস  |  দ্বিপদ নামকরণ: গণ (Genus) + প্রজাতি (Species)',
+      },
+      {
+        pageNumber: 2,
+        chapterTag: 'Page 2 · Science Ch 2: Cell Division',
+        heading: 'মাইটোসিস ও মিয়োসিস কোষ বিভাজনের পার্থক্য',
+        content: [
+          'মাইটোসিস দেহকোষে ঘটে এবং একে সমীকরণিক বিভাজন বলে, কারণ অপত্য কোষে ক্রোমোজোম সংখ্যা মাতৃকোষের সমান থাকে।',
+          'মিয়োসিস জনন মাতৃকোষে ঘটে; ক্রোমোজোম সংখ্যা অর্ধেক হয় বলে একে হ্রাসমূলক বিভাজন বলে।',
+        ],
+        highlightTitle: 'মাইটোসিসের ৫টি ধাপ',
+        highlightBody: 'প্রোফেজ → প্রো-মেটাফেজ → মেটাফেজ → অ্যানাফেজ → টেলোফেজ',
+      },
+      {
+        pageNumber: 3,
+        chapterTag: 'Page 3 · Math Ch 1: Patterns',
+        heading: 'প্যাটার্ন, ম্যাজিক বর্গ ও ফিবোনাচ্চি সংখ্যা',
+        content: [
+          'ফিবোনাচ্চি ধারায় প্রতিটি সংখ্যা তার পূর্ববর্তী দুটি সংখ্যার যোগফল: ০, ১, ১, ২, ৩, ৫, ৮, ১৩, ২১...',
+          'n-ক্রমের ম্যাজিক বর্গের ম্যাজিক সংখ্যা নির্ণয়ের সূত্র হলো [n(n² + 1)] / 2; যেমন ৩-ক্রমের ম্যাজিক সংখ্যা ১৫।',
+        ],
+        highlightTitle: 'বীজগাণিতিক রাশি উদাহরণ',
+        highlightBody: 'সংখ্যাগুলো ৪, ৭, ১০, ১৩... হলে k-তম পদ = 3k + 1',
+      },
+      {
+        pageNumber: 4,
+        chapterTag: 'Page 4 · Practice Worksheet',
+        heading: 'অধ্যায়ভিত্তিক সংক্ষিপ্ত প্রশ্ন ও MCQ',
+        content: [
+          'প্রশ্ন: কোন পর্বের প্রাণীদের দেহে নিডোব্লাস্ট কোষ পাওয়া যায়? উত্তর: নিডারিয়া (যেমন: হাইড্রা)।',
+          'প্রশ্ন: প্রশমন বিক্রিয়ায় এসিড ও ক্ষার বিক্রিয়া করে কী তৈরি করে? উত্তর: লবণ ও পানি।',
+        ],
+        highlightTitle: 'Unlock Full 138-Page Handnote',
+        highlightBody: 'All Class 8 Science diagrams, Chemistry equations & Math chapter solutions included.',
+      },
     ],
     rating: 4.7,
     reviewCount: 118,
@@ -298,57 +629,55 @@ export const PRODUCTS: ProductItem[] = [
       'Organic & Quantitative Chemistry Mind Maps',
       'DU Written + MCQ Solved Archive (2010–2025)',
     ],
+    previewPages: [
+      {
+        pageNumber: 1,
+        chapterTag: 'Page 1 · Rapid Physics Tricks (No Calculator)',
+        heading: 'Mental Approximation & Ratio Hacks for DU Ka',
+        content: [
+          'Since calculators are strictly prohibited in the DU Ka-Unit exam, convert physical relations into proportional ratios before substituting numbers.',
+          'Example: Kinetic Energy E = p² / (2m). If momentum p increases by 20%, E becomes (1.2)² = 1.44 times, a 44% increase!',
+        ],
+        highlightTitle: '10-Second Percentage Shortcut',
+        highlightBody: 'Net % change = x + y + (xy / 100)  [Works for area, KE, and resistance changes]',
+      },
+      {
+        pageNumber: 2,
+        chapterTag: 'Page 2 · Organic Chemistry Reaction Map',
+        heading: 'Aldol vs. Cannizzaro Reaction Distinction',
+        content: [
+          'Aldol Condensation requires at least one α-hydrogen (e.g., ethanal, propanal) in presence of dilute NaOH.',
+          'Cannizzaro Reaction occurs ONLY in aldehydes lacking α-hydrogen (e.g., HCHO, Benzaldehyde) with concentrated NaOH (50%), yielding an alcohol + carboxylic acid salt.',
+        ],
+        highlightTitle: 'DU Written Favorite',
+        highlightBody: '2 HCHO + conc. NaOH → CH₃OH (Methanol) + HCOONa (Sodium formate)',
+      },
+      {
+        pageNumber: 3,
+        chapterTag: 'Page 3 · Quantitative Chemistry',
+        heading: 'pH & Buffer Calculation Without Calculator',
+        content: [
+          'Use log₁₀(2) ≈ 0.301, log₁₀(3) ≈ 0.477, and log₁₀(5) ≈ 0.699 to solve Henderson-Hasselbalch problems accurately within seconds.',
+          'Remember: pH of 10⁻⁸ M HCl is NOT 8; adding water auto-ionization [H⁺] = 10⁻⁷ gives pH ≈ 6.96.',
+        ],
+        highlightTitle: 'Must-Memorize Log Values',
+        highlightBody: 'log 2 = 0.30  ·  log 3 = 0.48  ·  log 7 = 0.85  ·  Kw = 10⁻¹⁴ at 25°C',
+      },
+      {
+        pageNumber: 4,
+        chapterTag: 'Page 4 · DU Archive Question',
+        heading: 'DU Ka-Unit Written + MCQ Question Style',
+        content: [
+          'Written Prompt: Derive the relation between escape velocity (ve) and orbital velocity (v₀) near Earth’s surface.',
+          'Key Step: ve = √(2gR) and v₀ = √(gR), hence ve = √2 · v₀ ≈ 1.414 × 7.92 ≈ 11.2 km/s.',
+        ],
+        highlightTitle: 'Unlock Full 320-Page PDF Bundle',
+        highlightBody: 'Complete calculator-free math tricks, organic mind maps & 15-year DU Ka-Unit solved archive.',
+      },
+    ],
     rating: 4.9,
     reviewCount: 205,
     popularityRank: 5,
-  },
-  {
-    id: 'medical-biology-master',
-    title: 'Medical Biology & GK Handnote',
-    type: 'Handnote',
-    category: 'medical',
-    classLabel: 'Medical Admission',
-    price: 159,
-    originalPrice: 220,
-    pages: 295,
-    fileSize: '19.6 MB',
-    image: '/src/assets/images/book_medical_biology_1795848772781.jpg',
-    accentBg: 'bg-[#F3F6FA]',
-    author: 'DMC Mentors Circle',
-    description:
-      'Line-by-line highlighted Botany & Zoology handnotes from Gazi Azmal & Abul Hasan sir books, plus Medical GK and English.',
-    chapters: [
-      'Botany: Cell Biology, Plant Physiology & Genetics',
-      'Zoology: Human Systems & Comparison Tables',
-      'Medical GK & English 1,500 Practice Questions',
-    ],
-    rating: 4.9,
-    reviewCount: 229,
-    popularityRank: 6,
-  },
-  {
-    id: 'buet-engineering-archive',
-    title: 'BUET & Engineering Math Handnote',
-    type: 'PDF Bundle',
-    category: 'engineering',
-    classLabel: 'Engineering Admission',
-    price: 189,
-    originalPrice: 260,
-    pages: 348,
-    fileSize: '24.1 MB',
-    image: '/src/assets/images/book_ssc_math_1795796452882.jpg',
-    accentBg: 'bg-[#F3F6FA]',
-    author: 'BUETian Editorial Team',
-    description:
-      'Step-by-step written problem solving notes for BUET, CKRUET, and IUT covering Calculus, Conics, Mechanics, and Electrostatics.',
-    chapters: [
-      'Differential & Integral Calculus Mastery',
-      'Conics, Straight Lines & Complex Numbers',
-      'BUET Written Question Bank with Diagrams',
-    ],
-    rating: 4.8,
-    reviewCount: 154,
-    popularityRank: 8,
   },
 ];
 
@@ -370,36 +699,36 @@ export const INITIAL_CIRCULARS: CircularItem[] = [
     applyUrl: 'https://admission.eis.du.ac.bd',
   },
   {
-    id: 'adm-med-2026',
+    id: 'adm-gst-2026',
     kind: 'admission',
-    title: 'Medical Admission Circular 2026-27',
-    organization: 'Directorate General of Medical Education (DGME)',
+    title: 'GST Integrated University Admission 2026-27',
+    organization: 'GST Cluster University Admission Committee',
     date: 'Nov 08, 2026',
-    deadline: 'Dec 12, 2026',
-    vacancies: '5,380 Govt Seats',
-    location: 'Nationwide',
-    salaryOrSeats: '37 Govt & 67 Private Medical Colleges',
-    qualification: 'SSC + HSC Biology GPA 4.00, Combined GPA 9.00',
-    category: 'Medical Admission',
+    deadline: 'Dec 18, 2026',
+    vacancies: '21,500+ Seats',
+    location: '24 General & Science Universities',
+    salaryOrSeats: 'A (Science), B (Humanities), C (Business)',
+    qualification: 'SSC + HSC Combined GPA 8.00 (Science) / 6.50–7.00 (Others)',
+    category: 'University Admission',
     summary:
-      'MBBS Admission Test notice for government and private medical colleges across Bangladesh. Admit card download opens 5 days prior to exam.',
-    applyUrl: 'https://dgme.teletalk.com.bd',
+      'Centralized admission notice for 24 public universities under the GST cluster system across Bangladesh.',
+    applyUrl: 'https://gstadmission.ac.bd',
   },
   {
-    id: 'adm-eng-2026',
+    id: 'adm-xi-2026',
     kind: 'admission',
-    title: 'Engineering Admission 2026-27',
-    organization: 'BUET / CKRUET Central Admission Committee',
+    title: 'HSC Class XI Central College Admission 2026',
+    organization: 'Ministry of Education (XI Class Admission Board)',
     date: 'Nov 05, 2026',
-    deadline: 'Dec 09, 2026',
-    vacancies: '4,530 Seats',
-    location: 'Dhaka, Chattogram, Khulna, Rajshahi',
-    salaryOrSeats: 'CSE, EEE, Civil, Mechanical & Architecture',
-    qualification: 'HSC GPA 5.00 with 92%+ in Physics, Chemistry, Higher Math',
-    category: 'Engineering Admission',
+    deadline: 'Dec 12, 2026',
+    vacancies: 'All Govt & Non-Govt Colleges',
+    location: 'Nationwide (Online Portal)',
+    salaryOrSeats: 'Science, Humanities & Business Studies',
+    qualification: 'SSC / Equivalent Pass in 2024–2026',
+    category: 'College Admission',
     summary:
-      'Preliminary and Final Written Admission circular for undergraduate engineering and architecture programs.',
-    applyUrl: 'https://ugadmission.buet.ac.bd',
+      'Centralized online application and merit selection schedule for Class XI admission across all education boards.',
+    applyUrl: 'https://xiclassadmission.gov.bd',
   },
   {
     id: 'job-bb-2026',
@@ -594,14 +923,14 @@ export const FREE_RESOURCES: FreeResourceItem[] = [
     id: 'free-admission-guideline',
     title: 'Admission Preparation Roadmap & GPA Calculator Guide',
     category: 'Admission Preparation Resources',
-    classLabel: 'University & Medical',
+    classLabel: 'University & College',
     format: 'PDF Handbook',
     size: '1.6 MB',
     downloads: 13450,
-    summary: 'Complete guide to DU, GST, Medical, and BUET eligibility criteria, marks distribution, and 90-day study plan.',
+    summary: 'Complete guide to DU, RU, CU, JU, GST, and College admission eligibility criteria, marks distribution, and 90-day study plan.',
     contentPreview: [
       'DU Ka/Kha/Ga & GST Unit Marks Breakdown',
-      'Medical 100-Mark MCQ + GPA Calculation Formula',
+      'GPA Calculation Formula & Subject Requirements',
       '90-Day Daily Revision Schedule Template',
     ],
   },
@@ -700,51 +1029,6 @@ export const MODEL_TESTS: ModelTestSet[] = [
         options: ['e^(3x)', '3e^(3x)', 'e^(3x)/3', '3x·e^(3x)'],
         correctIndex: 1,
         explanation: 'By chain rule, d/dx[e^(3x)] = 3e^(3x).',
-      },
-    ],
-  },
-  {
-    id: 'test-medical-eng',
-    categoryTag: 'medical-eng',
-    title: 'Medical & Engineering Admission Mock',
-    subtitle: 'Biology, Organic Chemistry & Calculus Rapid Sprint',
-    durationMinutes: 5,
-    totalMarks: 5,
-    questions: [
-      {
-        id: 'mq1',
-        question: 'Which blood group is known as the universal donor for red blood cells?',
-        options: ['AB+', 'O-', 'O+', 'A-'],
-        correctIndex: 1,
-        explanation: 'O-negative RBCs lack A, B, and Rh antigens, minimizing transfusion reactions.',
-      },
-      {
-        id: 'mq2',
-        question: 'What is the hybridization of carbon atoms in benzene (C₆H₆)?',
-        options: ['sp', 'sp²', 'sp³', 'dsp²'],
-        correctIndex: 1,
-        explanation: 'Each carbon in benzene forms 3 sigma bonds and 1 delocalized pi bond, giving sp² hybridization.',
-      },
-      {
-        id: 'mq3',
-        question: 'Evaluate ∫₀^(π/2) cos(x) dx:',
-        options: ['0', '1', '-1', 'π/2'],
-        correctIndex: 1,
-        explanation: 'The antiderivative is sin(x); sin(π/2) - sin(0) = 1 - 0 = 1.',
-      },
-      {
-        id: 'mq4',
-        question: 'Which vitamin deficiency causes scurvy?',
-        options: ['Vitamin A', 'Vitamin B12', 'Vitamin C', 'Vitamin D'],
-        correctIndex: 2,
-        explanation: 'Vitamin C (ascorbic acid) is essential for collagen synthesis; deficiency causes scurvy.',
-      },
-      {
-        id: 'mq5',
-        question: 'Two resistors of 6 Ω and 3 Ω are connected in parallel. Equivalent resistance is:',
-        options: ['9 Ω', '4.5 Ω', '2 Ω', '1.5 Ω'],
-        correctIndex: 2,
-        explanation: 'R_eq = (6 × 3) / (6 + 3) = 18 / 9 = 2 Ω.',
       },
     ],
   },

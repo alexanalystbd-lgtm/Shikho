@@ -195,7 +195,7 @@ export const ContactView: React.FC = () => {
                     setPhone('');
                     setMessage('');
                   }}
-                  className="px-5 py-2.5 rounded-xl bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-xs font-semibold cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-[#2540C8] hover:bg-[#C02080] text-white text-xs font-semibold transition-colors cursor-pointer"
                 >
                   {t('আরেকটি বার্তা পাঠান', 'Send Another Message')}
                 </button>
@@ -282,7 +282,7 @@ export const ContactView: React.FC = () => {
 
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-sm font-semibold transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#2540C8] hover:bg-[#C02080] text-white text-sm font-semibold transition-colors cursor-pointer"
                 >
                   <Send className="w-4 h-4" />
                   <span>{t('বার্তা পাঠান', 'Send Message')}</span>
@@ -320,7 +320,7 @@ export const ContactView: React.FC = () => {
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setOpenFaq(isOpen ? null : idx)}
-                    className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 hover:bg-[#F8FAFC] transition-colors cursor-pointer"
+                    className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 hover:bg-[#FDF2F8] transition-colors cursor-pointer"
                   >
                     <span className="font-display text-sm sm:text-base font-bold text-[#1E2557]">
                       {lang === 'BN' ? faq.qBn : faq.qEn}

@@ -1,41 +1,41 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Landmark,
-  HeartPulse,
-  Compass,
   BookOpen,
   GraduationCap,
   Calendar,
   MapPin,
   Users,
   ExternalLink,
-  ShoppingCart,
   CheckCircle2,
   ClipboardCheck,
   Award,
   ArrowRight,
   Sparkles,
+  Clock,
+  Globe,
+  Zap,
 } from 'lucide-react';
 import {
   CircularItem,
+  getCircularSourceHost,
+  getCircularStatus,
   PageId,
   PRODUCTS,
   ProductItem,
+  sortCircularsByRecency,
 } from '../data/exposeData';
 import { useLanguage } from '../i18n/LanguageContext';
 
 export type AdmissionTrackId =
   | 'all'
   | 'university'
-  | 'medical'
-  | 'engineering'
   | 'college'
   | 'school';
 
 interface AdmissionViewProps {
   circulars: CircularItem[];
   initialFocus?: string;
-  onAddToCart: (product: ProductItem) => void;
   onOpenProduct: (product: ProductItem) => void;
   onOpenCircular: (circular: CircularItem) => void;
   onNavigate: (page: PageId) => void;
@@ -66,28 +66,6 @@ const ADMISSION_TRACKS: TrackCard[] = [
     icon: Landmark,
   },
   {
-    id: 'medical',
-    bn: 'মেডিকেল ভর্তি',
-    en: 'Medical',
-    subBn: 'এমবিবিএস ও ডেন্টাল',
-    subEn: 'MBBS & Dental (DGME)',
-    bgClass: 'bg-[#FEF2F2]',
-    iconColor: 'text-[#DC2626]',
-    activeBorder: 'border-[#DC2626] ring-2 ring-[#DC2626]/20',
-    icon: HeartPulse,
-  },
-  {
-    id: 'engineering',
-    bn: 'ইঞ্জিনিয়ারিং ভর্তি',
-    en: 'Engineering',
-    subBn: 'বুয়েট, কুয়েট, রুয়েট, চুয়েট',
-    subEn: 'BUET, CKRUET & IUT',
-    bgClass: 'bg-[#FFFBEB]',
-    iconColor: 'text-[#D97706]',
-    activeBorder: 'border-[#D97706] ring-2 ring-[#D97706]/20',
-    icon: Compass,
-  },
-  {
     id: 'college',
     bn: 'কলেজ ভর্তি',
     en: 'College',
@@ -100,8 +78,8 @@ const ADMISSION_TRACKS: TrackCard[] = [
   },
   {
     id: 'school',
-    bn: 'স্কুল ভর্তি',
-    en: 'School',
+    bn: 'মাধ্যমিক ও স্কুল ভর্তি',
+    en: 'Secondary School',
     subBn: 'ক্যাডেট ও সরকারি স্কুল',
     subEn: 'Cadet & Govt Schools',
     bgClass: 'bg-[#EFF6FF]',
@@ -124,26 +102,15 @@ const ADMISSION_RESULTS = [
     url: 'https://admission.eis.du.ac.bd',
   },
   {
-    id: 'res-med',
-    titleBn: 'এমবিবিএস সরকারি মেডিকেল মেধাতালিকা',
-    titleEn: 'MBBS Govt Medical Merit & Waiting List',
-    statusBn: '● প্রকাশিত',
-    statusEn: '● PUBLISHED',
-    statusTone: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    metaBn: 'প্রথম মাইগ্রেশন ফলাফল আপডেটেড',
-    metaEn: '1st migration list updated',
-    url: 'https://dgme.teletalk.com.bd',
-  },
-  {
-    id: 'res-buet',
-    titleBn: 'বুয়েট প্রিলিমিনারি শর্টলিস্ট ও লিখিত সূচি',
-    titleEn: 'BUET Preliminary Shortlist & Written Schedule',
-    statusBn: '▲ আসন্ন',
-    statusEn: '▲ UPCOMING',
-    statusTone: 'bg-amber-50 text-amber-800 border-amber-200',
-    metaBn: 'যোগ্য প্রার্থীদের তালিকা ডিসেম্বরের ২য় সপ্তাহে',
-    metaEn: 'Eligible candidate list in 2nd week of Dec',
-    url: 'https://ugadmission.buet.ac.bd',
+    id: 'res-gst',
+    titleBn: 'GST গুচ্ছ বিশ্ববিদ্যালয় সমন্বিত মেধাতালিকা',
+    titleEn: 'GST Cluster University Integrated Merit List',
+    statusBn: '● সক্রিয়',
+    statusEn: '● ACTIVE',
+    statusTone: 'bg-blue-50 text-[#2540C8] border-blue-200',
+    metaBn: '২৪টি সাধারণ ও বিজ্ঞান বিশ্ববিদ্যালয়ের বিষয় বরাদ্দ',
+    metaEn: 'Subject allocation across 24 cluster universities',
+    url: 'https://gstadmission.ac.bd',
   },
   {
     id: 'res-xi',
@@ -156,12 +123,22 @@ const ADMISSION_RESULTS = [
     metaEn: 'Confirmation & college reporting notice',
     url: 'https://xiclassadmission.gov.bd',
   },
+  {
+    id: 'res-gsa',
+    titleBn: 'সরকারি মাধ্যমিক ও ক্যাডেট স্কুল ভর্তি ফলাফল',
+    titleEn: 'Govt Secondary & Cadet School Admission Result',
+    statusBn: '▲ আসন্ন',
+    statusEn: '▲ UPCOMING',
+    statusTone: 'bg-amber-50 text-amber-800 border-amber-200',
+    metaBn: 'লটারি ও লিখিত মেধাতালিকা প্রকাশের সূচি',
+    metaEn: 'Central lottery and merit list update',
+    url: 'https://gsa.teletalk.com.bd',
+  },
 ];
 
 export const AdmissionView: React.FC<AdmissionViewProps> = ({
   circulars,
   initialFocus,
-  onAddToCart,
   onOpenProduct,
   onOpenCircular,
   onNavigate,
@@ -181,8 +158,6 @@ export const AdmissionView: React.FC<AdmissionViewProps> = ({
     const lower = initialFocus.toLowerCase();
     if (
       lower === 'university' ||
-      lower === 'medical' ||
-      lower === 'engineering' ||
       lower === 'college' ||
       lower === 'school'
     ) {
@@ -202,7 +177,9 @@ export const AdmissionView: React.FC<AdmissionViewProps> = ({
   }, [initialFocus]);
 
   const admissionCirculars = useMemo(() => {
-    const base = circulars.filter((c) => c.kind === 'admission');
+    const base = sortCircularsByRecency(
+      circulars.filter((c) => c.kind === 'admission' && getCircularStatus(c) !== 'expired'),
+    );
     if (activeTrack === 'all') return base;
     const filtered = base.filter((c) =>
       c.category.toLowerCase().includes(activeTrack),
@@ -215,8 +192,7 @@ export const AdmissionView: React.FC<AdmissionViewProps> = ({
       return PRODUCTS.filter(
         (p) =>
           p.category === 'university' ||
-          p.category === 'medical' ||
-          p.category === 'engineering' ||
+          p.category === 'college' ||
           p.id === 'english-grammar-handbook',
       );
     }
@@ -237,15 +213,15 @@ export const AdmissionView: React.FC<AdmissionViewProps> = ({
 
             <h1 className="font-display text-2xl sm:text-[34px] font-extrabold text-[#1E2557] tracking-tight leading-[1.15] [text-wrap:balance]">
               {t(
-                'বিশ্ববিদ্যালয়, মেডিকেল, ইঞ্জিনিয়ারিং ও কলেজ ভর্তির পূর্ণাঙ্গ প্রস্তুতি',
-                'Complete Admission Guide for University, Medical & Engineering',
+                'বিশ্ববিদ্যালয়, কলেজ ও মাধ্যমিক ভর্তির পূর্ণাঙ্গ প্রস্তুতি',
+                'Complete Admission Guide for University, College & School',
               )}
             </h1>
 
             <p className="text-sm text-[#4B526E] max-w-xl leading-relaxed">
               {t(
                 'সর্বশেষ ভর্তি বিজ্ঞপ্তি, ফলাফল আপডেট, জিপিএ যোগ্যতা ও বিষয়ভিত্তিক হ্যান্ডনোট নিয়ে নিশ্চিত করুন আপনার কাঙ্ক্ষিত ক্যাম্পাসে আসন।',
-                'Track official admission circulars, live merit results, GPA eligibility rules, and high-yield admission handnotes across DU, Medical, BUET, College & Cadet tracks.',
+                'Track official admission circulars, live merit results, GPA eligibility rules, and high-yield admission handnotes across University, College & Cadet tracks.',
               )}
             </p>
 
@@ -255,7 +231,7 @@ export const AdmissionView: React.FC<AdmissionViewProps> = ({
                 onClick={() =>
                   circularsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                 }
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2540C8] hover:bg-[#C02080] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <span>{t('ভর্তি বিজ্ঞপ্তি ও ফলাফল', 'Circulars & Results')}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -283,8 +259,8 @@ export const AdmissionView: React.FC<AdmissionViewProps> = ({
               <div className="grid grid-cols-2 gap-3">
                 {[
                   { num: '5,965+', label: t('ঢাকা বিশ্ববিদ্যালয় আসন', 'DU Honors Seats') },
-                  { num: '5,380+', label: t('সরকারি মেডিকেল আসন', 'Govt Medical Seats') },
-                  { num: '4,530+', label: t('বুয়েট ও প্রকৌশল আসন', 'Engineering Seats') },
+                  { num: '21,500+', label: t('গুচ্ছ বিশ্ববিদ্যালয় আসন', 'GST Cluster Seats') },
+                  { num: 'XI Central', label: t('কলেজ ভর্তি পোর্টাল', 'College Portal') },
                   { num: '100%', label: t('অফিশিয়াল পোর্টাল লিংক', 'Verified Portals') },
                 ].map((box) => (
                   <div
@@ -304,7 +280,7 @@ export const AdmissionView: React.FC<AdmissionViewProps> = ({
       </section>
 
       <main className="max-w-[1240px] mx-auto px-4 sm:px-6 py-10 space-y-12">
-        {/* 2. 5 Admission Tracks */}
+        {/* 2. Admission Tracks */}
         <section className="space-y-4">
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-display text-lg sm:text-xl font-bold text-[#1E2557]">
@@ -321,7 +297,7 @@ export const AdmissionView: React.FC<AdmissionViewProps> = ({
             )}
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {ADMISSION_TRACKS.map((track) => {
               const Icon = track.icon;
               const isSelected = activeTrack === track.id;
@@ -333,7 +309,7 @@ export const AdmissionView: React.FC<AdmissionViewProps> = ({
                   className={`rounded-2xl p-4 bg-white border transition-all text-left flex flex-col gap-2.5 cursor-pointer hover:-translate-y-0.5 hover:shadow-md ${
                     isSelected
                       ? track.activeBorder
-                      : 'border-[#E2E8F0] hover:border-[#2540C8]/40'
+                      : 'border-[#E2E8F0] hover:border-[#C02080]/45'
                   }`}
                 >
                   <span
@@ -372,68 +348,98 @@ export const AdmissionView: React.FC<AdmissionViewProps> = ({
             </div>
 
             <div className="space-y-4">
-              {admissionCirculars.map((item) => (
-                <article
-                  key={item.id}
-                  className="bg-white rounded-2xl border border-[#E2E8F0] p-5 hover:shadow-md transition-all space-y-3.5"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-bold text-[#2540C8] inline-flex items-center gap-1.5">
-                      <GraduationCap className="w-4 h-4" />
-                      <span>{item.category}</span>
-                    </span>
-                    <span className="text-[#5A5F76] tabular-nums">
-                      {t('প্রকাশ:', 'Posted')} {item.date}
-                    </span>
-                  </div>
+              {admissionCirculars.map((item) => {
+                const status = getCircularStatus(item);
+                const sourceHost = getCircularSourceHost(item.applyUrl);
+                return (
+                  <article
+                    key={item.id}
+                    className="bg-white rounded-2xl border border-[#E2E8F0] p-5 hover:shadow-md transition-all space-y-3.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-[#2540C8] inline-flex items-center gap-1.5">
+                          <GraduationCap className="w-4 h-4" />
+                          <span>{item.category}</span>
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-bold ${
+                            status === 'upcoming'
+                              ? 'bg-amber-50 text-amber-800 border-amber-200'
+                              : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          }`}
+                        >
+                          {status === 'upcoming' ? (
+                            <Clock className="w-3 h-3" />
+                          ) : (
+                            <CheckCircle2 className="w-3 h-3" />
+                          )}
+                          <span>
+                            {status === 'upcoming'
+                              ? t('আসন্ন', 'Upcoming')
+                              : t('চলমান', 'Active')}
+                          </span>
+                        </span>
+                      </div>
+                      <span className="text-[#5A5F76] tabular-nums">
+                        {t('প্রকাশ:', 'Published:')} {item.date}
+                      </span>
+                    </div>
 
-                  <div>
-                    <h3 className="font-display text-base sm:text-lg font-bold text-[#1E2557]">
-                      {item.title}
-                    </h3>
-                    <p className="text-xs sm:text-sm font-medium text-[#4B526E]">
-                      {item.organization}
-                    </p>
-                    <p className="text-xs sm:text-sm text-[#5A5F76] mt-1.5 line-clamp-2">
-                      {item.summary}
-                    </p>
-                  </div>
+                    <div>
+                      <h3 className="font-display text-base sm:text-lg font-bold text-[#1E2557]">
+                        {item.title}
+                      </h3>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-0.5 text-xs sm:text-sm">
+                        <span className="font-medium text-[#4B526E]">
+                          {item.organization}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-xs text-[#2540C8] font-medium">
+                          <Globe className="w-3.5 h-3.5 shrink-0" />
+                          <span>{t('উৎস:', 'Source:')} {sourceHost}</span>
+                        </span>
+                      </div>
+                      <p className="text-xs sm:text-sm text-[#5A5F76] mt-1.5 line-clamp-2">
+                        {item.summary}
+                      </p>
+                    </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-[#4B526E] pt-2 border-t border-[#ECEEF6]">
-                    <span className="inline-flex items-center gap-1.5 tabular-nums">
-                      <Users className="w-3.5 h-3.5 text-[#2540C8]" />
-                      {item.vacancies}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 tabular-nums font-semibold text-[#C02080]">
-                      <Calendar className="w-3.5 h-3.5" />
-                      {t('শেষ:', 'Due')} {item.deadline}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 truncate">
-                      <MapPin className="w-3.5 h-3.5 text-[#5A5F76]" />
-                      {item.location}
-                    </span>
-                  </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-[#4B526E] pt-2 border-t border-[#ECEEF6]">
+                      <span className="inline-flex items-center gap-1.5 tabular-nums">
+                        <Users className="w-3.5 h-3.5 text-[#2540C8]" />
+                        {item.vacancies}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 tabular-nums font-semibold text-[#C02080]">
+                        <Calendar className="w-3.5 h-3.5" />
+                        {t('শেষ তারিখ:', 'Deadline:')} {item.deadline}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 truncate">
+                        <MapPin className="w-3.5 h-3.5 text-[#5A5F76]" />
+                        {item.location}
+                      </span>
+                    </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => onOpenCircular(item)}
-                      className="px-4 py-2 rounded-xl bg-[#EBF4FD] hover:bg-[#D5E9FC] text-[#2540C8] text-xs font-semibold transition-colors cursor-pointer"
-                    >
-                      {t('বিস্তারিত দেখুন', 'View Full Circular')}
-                    </button>
-                    <a
-                      href={item.applyUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E2557] hover:text-[#C02080]"
-                    >
-                      <span>{t('অফিশিয়াল পোর্টাল', 'Official Portal')}</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                  </div>
-                </article>
-              ))}
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => onOpenCircular(item)}
+                        className="px-4 py-2 rounded-xl bg-[#EBF4FD] hover:bg-[#C02080] text-[#2540C8] hover:text-white text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        {t('বিস্তারিত দেখুন', 'View Full Circular')}
+                      </button>
+                      <a
+                        href={item.applyUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E2557] hover:text-[#C02080]"
+                      >
+                        <span>{t('অফিশিয়াল পোর্টাল', 'Official Portal')}</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           </div>
 
@@ -483,8 +489,8 @@ export const AdmissionView: React.FC<AdmissionViewProps> = ({
               </h2>
               <p className="text-xs sm:text-sm text-[#5A5F76] mt-0.5">
                 {t(
-                  'বিশ্ববিদ্যালয়, মেডিকেল ও ইঞ্জিনিয়ারিং ভর্তি পরীক্ষার বিগত বছরের প্রশ্নব্যাংক ও শর্টকাট নোট',
-                  'High-yield concept digests and solved archives tailored for top campus admissions',
+                  'বিশ্ববিদ্যালয় ও কলেজ ভর্তি পরীক্ষার বিগত বছরের প্রশ্নব্যাংক ও শর্টকাট নোট',
+                  'High-yield concept digests and solved archives tailored for university and college admissions',
                 )}
               </p>
             </div>
@@ -498,61 +504,74 @@ export const AdmissionView: React.FC<AdmissionViewProps> = ({
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {admissionProducts.map((product) => (
-              <article
-                key={product.id}
-                className="group bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden hover:shadow-lg transition-all flex flex-col"
-              >
-                <button
-                  type="button"
-                  onClick={() => onOpenProduct(product)}
-                  className="bg-[#F4F5FA] p-4 aspect-[4/3.6] flex items-center justify-center cursor-pointer"
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+            {admissionProducts.map((product) => {
+              const discountPct = Math.max(
+                0,
+                Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100),
+              );
+              return (
+                <article
+                  key={product.id}
+                  className="group bg-white rounded-2xl border border-[#E2E8F0] p-3.5 hover:shadow-lg hover:border-[#2540C8]/35 transition-all flex flex-col h-full"
                 >
-                  <img
-                    src={product.image}
-                    alt={product.title}
-                    referrerPolicy="no-referrer"
-                    className="h-full w-auto object-contain rounded-md shadow-xs group-hover:scale-[1.03] transition-transform"
-                  />
-                </button>
-                <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                  <div>
-                    <p className="text-[11px] font-semibold text-[#C02080]">
+                  <button
+                    type="button"
+                    onClick={() => onOpenProduct(product)}
+                    className="relative w-full aspect-[3/4] rounded-xl bg-[#F4F5FA] overflow-hidden cursor-pointer block"
+                  >
+                    {discountPct > 0 && (
+                      <span className="absolute top-2.5 left-2.5 z-10 px-2 py-0.5 rounded-md bg-[#C02080] text-white text-[11px] font-bold tabular-nums shadow-xs">
+                        -{discountPct}%
+                      </span>
+                    )}
+                    <img
+                      src={product.image}
+                      alt={`${product.title} — ${product.type} cover`}
+                      referrerPolicy="no-referrer"
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-150"
+                    />
+                  </button>
+                  <div className="pt-3.5 flex-1 flex flex-col gap-2">
+                    <p className="text-[11px] font-semibold text-[#C02080] truncate">
                       {product.type} · {product.classLabel}
                     </p>
                     <button
                       type="button"
                       onClick={() => onOpenProduct(product)}
-                      className="text-left block w-full mt-1 cursor-pointer"
+                      className="text-left block w-full cursor-pointer"
                     >
-                      <h3 className="font-display text-sm sm:text-base font-bold text-[#1E2557] group-hover:text-[#2540C8] line-clamp-2">
+                      <h3 className="font-display text-sm sm:text-base font-bold text-[#1E2557] group-hover:text-[#C02080] transition-colors line-clamp-2 min-h-[2.6em] leading-snug">
                         {product.title}
                       </h3>
                     </button>
-                  </div>
 
-                  <div className="space-y-2.5 pt-2 border-t border-[#ECEEF6]">
-                    <div className="flex items-baseline gap-2 tabular-nums">
-                      <span className="text-base font-extrabold text-[#2540C8]">
-                        ৳{product.price}
-                      </span>
-                      <span className="text-xs text-[#5A5F76]/70 line-through">
-                        ৳{product.originalPrice}
-                      </span>
+                    <div className="mt-auto pt-2.5 border-t border-[#ECEEF6] space-y-2.5">
+                      <div className="flex items-baseline gap-2 tabular-nums">
+                        <span className="text-base font-extrabold text-[#2540C8]">
+                          ৳{product.price}
+                        </span>
+                        {product.originalPrice > product.price && (
+                          <span className="text-xs text-[#5A5F76]/70 line-through">
+                            ৳{product.originalPrice}
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onOpenProduct(product)}
+                        className="w-full py-2.5 px-3 rounded-xl bg-[#2540C8] hover:bg-[#C02080] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <Zap className="w-3.5 h-3.5 shrink-0" />
+                        <span>{t('এখনই কিনুন', 'Buy Now')}</span>
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => onAddToCart(product)}
-                      className="w-full py-2.5 px-3 rounded-xl bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                      <ShoppingCart className="w-3.5 h-3.5" />
-                      <span>{t('কার্টে যোগ করুন', 'Add to Cart')}</span>
-                    </button>
                   </div>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         </section>
 
@@ -576,7 +595,7 @@ export const AdmissionView: React.FC<AdmissionViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('free-resources')}
-              className="px-4 py-2 rounded-xl bg-[#EBF4FD] hover:bg-[#D5E9FC] text-[#2540C8] text-xs font-bold cursor-pointer self-start sm:self-auto"
+              className="px-4 py-2 rounded-xl bg-[#EBF4FD] hover:bg-[#C02080] text-[#2540C8] hover:text-white text-xs font-bold transition-colors cursor-pointer self-start sm:self-auto"
             >
               {t('ভর্তি রোডম্যাপ পিডিএফ ডাউনলোড', 'Download Roadmap PDF')}
             </button>
@@ -601,22 +620,16 @@ export const AdmissionView: React.FC<AdmissionViewProps> = ({
                     neg: t('প্রতি ভুল MCQ -০.২৫', '-0.25 per wrong MCQ'),
                   },
                   {
-                    track: t('মেডিকেল (MBBS / DGME)', 'Medical Admission (MBBS)'),
-                    gpa: t('৯.০০ (জীববিজ্ঞানে ৪.০০ আবশ্যিক)', '9.00 (Biology GPA 4.00+)'),
-                    format: t('১০০ MCQ (১ ঘণ্টা) + GPA (২০০)', '100 MCQ (1 hr) + GPA (200)'),
-                    neg: t('প্রতি ভুল MCQ -০.২৫', '-0.25 per wrong MCQ'),
-                  },
-                  {
-                    track: t('বুয়েট / প্রকৌশল গুচ্ছ', 'BUET & Engineering'),
-                    gpa: t('SSC+HSC ৫.০০ এবং PCM ৯২%+', 'GPA 5.00 + 92% in PCM'),
-                    format: t('প্রিলি MCQ + লিখিত ৪০০ নম্বর', 'Preli MCQ + 400 Marks Written'),
-                    neg: t('প্রিলিতে -০.২৫ প্রযোজ্য', '-0.25 in Preli MCQ'),
-                  },
-                  {
                     track: t('GST গুচ্ছ বিশ্ববিদ্যালয়', 'GST Cluster Universities'),
                     gpa: t('৮.০০ (বিজ্ঞান) / ৬.৫০–৭.০০ (অন্যান্য)', '8.00 (Science) / 6.50–7.00 (Others)'),
                     format: t('১০০ MCQ (১ ঘণ্টা), পাস ৩০', '100 MCQ (1 hr), Pass Mark 30'),
                     neg: t('প্রতি ভুল MCQ -০.২৫', '-0.25 per wrong MCQ'),
+                  },
+                  {
+                    track: t('একাদশ শ্রেণি ও কলেজ ভর্তি', 'HSC Class XI & College Admission'),
+                    gpa: t('এসএসসি / সমমান উত্তীর্ণ (বোর্ড নীতিমালা অনুযায়ী)', 'SSC / Equivalent Pass (Board Policy)'),
+                    format: t('মেধা ও চয়েস অর্ডার / লিখিত (NDC/HCC)', 'Merit Choice / Written Test (NDC/HCC)'),
+                    neg: t('প্রযোজ্য নয়', 'No Negative Marking'),
                   },
                 ].map((row) => (
                   <tr key={row.track} className="hover:bg-[#F8FAFC]">

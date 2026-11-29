@@ -1,13 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Search,
-  ShoppingCart,
   Heart,
   Star,
   BookOpen,
   GraduationCap,
   Landmark,
-  HeartPulse,
   Briefcase,
   Languages,
   Layers,
@@ -16,10 +14,12 @@ import {
   Mail,
   ArrowRight,
   ChevronDown,
-  Award,
+  X,
+  Zap,
 } from 'lucide-react';
 import {
   EBOOK_HERO_IMAGE,
+  MEMBERSHIP_CONFIG,
   PRODUCTS,
   CategoryKey,
   ProductItem,
@@ -30,20 +30,17 @@ interface EbooksViewProps {
   selectedCategory: CategoryKey;
   onSelectCategory: (cat: CategoryKey) => void;
   initialSearch?: string;
-  onAddToCart: (product: ProductItem) => void;
   onOpenProduct: (product: ProductItem) => void;
 }
 
 type StoreCategoryId =
   | 'all'
-  | 'school-notes'
-  | 'ssc'
+  | 'primary'
+  | 'secondary'
   | 'hsc'
   | 'admission'
-  | 'medical'
   | 'job-prep'
-  | 'english'
-  | 'others';
+  | 'english';
 
 type SortOption = 'popular' | 'latest' | 'price-asc' | 'price-desc';
 
@@ -60,29 +57,29 @@ interface StoreCategoryCardData {
 
 const STORE_CATEGORIES: StoreCategoryCardData[] = [
   {
-    id: 'school-notes',
-    labelBn: 'স্কুল নোটস',
-    labelEn: 'School Notes',
+    id: 'primary',
+    labelBn: 'প্রাথমিক (১ম–৫ম)',
+    labelEn: 'Primary (1–5)',
+    mappedCategory: 'primary',
+    bgClass: 'bg-[#FFFBEB]',
+    iconColorClass: 'text-[#D97706]',
+    borderActiveClass: 'border-[#D97706] ring-2 ring-[#D97706]/20',
+    icon: BookOpen,
+  },
+  {
+    id: 'secondary',
+    labelBn: 'মাধ্যমিক ও এসএসসি',
+    labelEn: 'Secondary & SSC',
     mappedCategory: 'school',
     bgClass: 'bg-[#EFF6FF]',
     iconColorClass: 'text-[#2563EB]',
     borderActiveClass: 'border-[#2563EB] ring-2 ring-[#2563EB]/20',
-    icon: BookOpen,
-  },
-  {
-    id: 'ssc',
-    labelBn: 'এসএসসি প্রস্তুতি',
-    labelEn: 'SSC Preparation',
-    mappedCategory: 'school',
-    bgClass: 'bg-[#EBF4FD]',
-    iconColorClass: 'text-[#2540C8]',
-    borderActiveClass: 'border-[#2540C8] ring-2 ring-[#2540C8]/20',
     icon: GraduationCap,
   },
   {
     id: 'hsc',
-    labelBn: 'এইচএসসি প্রস্তুতি',
-    labelEn: 'HSC Preparation',
+    labelBn: 'কলেজ ও এইচএসসি',
+    labelEn: 'College & HSC',
     mappedCategory: 'college',
     bgClass: 'bg-[#F0FDF4]',
     iconColorClass: 'text-[#16A34A]',
@@ -91,8 +88,8 @@ const STORE_CATEGORIES: StoreCategoryCardData[] = [
   },
   {
     id: 'admission',
-    labelBn: 'ভর্তি প্রস্তুতি',
-    labelEn: 'Admission',
+    labelBn: 'বিশ্ববিদ্যালয় ভর্তি',
+    labelEn: 'University Admission',
     mappedCategory: 'university',
     bgClass: 'bg-[#F5F3FF]',
     iconColorClass: 'text-[#7C3AED]',
@@ -100,19 +97,9 @@ const STORE_CATEGORIES: StoreCategoryCardData[] = [
     icon: Landmark,
   },
   {
-    id: 'medical',
-    labelBn: 'মেডিকেল',
-    labelEn: 'Medical',
-    mappedCategory: 'medical',
-    bgClass: 'bg-[#FEF2F2]',
-    iconColorClass: 'text-[#DC2626]',
-    borderActiveClass: 'border-[#DC2626] ring-2 ring-[#DC2626]/20',
-    icon: HeartPulse,
-  },
-  {
     id: 'job-prep',
     labelBn: 'চাকরি প্রস্তুতি',
-    labelEn: 'Job Preparation',
+    labelEn: 'Job Prep',
     mappedCategory: 'job-prep',
     bgClass: 'bg-[#F0FDFA]',
     iconColorClass: 'text-[#0D9488]',
@@ -129,32 +116,20 @@ const STORE_CATEGORIES: StoreCategoryCardData[] = [
     borderActiveClass: 'border-[#C02080] ring-2 ring-[#C02080]/20',
     icon: Languages,
   },
-  {
-    id: 'others',
-    labelBn: 'অন্যান্য',
-    labelEn: 'Others',
-    mappedCategory: 'engineering',
-    bgClass: 'bg-[#FFFBEB]',
-    iconColorClass: 'text-[#D97706]',
-    borderActiveClass: 'border-[#D97706] ring-2 ring-[#D97706]/20',
-    icon: Award,
-  },
 ];
 
 const mapExternalCategoryToStoreId = (cat: CategoryKey): StoreCategoryId => {
   switch (cat) {
+    case 'primary':
+      return 'primary';
     case 'school':
-      return 'school-notes';
+      return 'secondary';
     case 'college':
       return 'hsc';
     case 'university':
       return 'admission';
-    case 'medical':
-      return 'medical';
     case 'job-prep':
       return 'job-prep';
-    case 'engineering':
-      return 'others';
     default:
       return 'all';
   }
@@ -177,19 +152,20 @@ const EbookCategoryCard: React.FC<CategoryCardProps> = ({
   return (
     <button
       type="button"
+      aria-pressed={active}
       onClick={onClick}
-      className={`group snap-start shrink-0 min-w-[132px] md:min-w-0 w-full rounded-2xl p-4 bg-white border transition-all duration-200 flex flex-col items-center text-center gap-2.5 cursor-pointer hover:-translate-y-0.5 hover:shadow-md ${
+      className={`group snap-start shrink-0 w-[138px] sm:w-[152px] md:w-full min-h-[104px] rounded-2xl px-3 py-3.5 bg-white border transition-colors flex flex-col items-center justify-center text-center gap-2.5 cursor-pointer hover:shadow-sm ${
         active
           ? item.borderActiveClass
-          : 'border-[#E2ECF7] hover:border-[#2540C8]/40'
+          : 'border-[#E2ECF7] hover:border-[#C02080]/45 hover:bg-[#FDF2F8]/50'
       }`}
     >
       <span
-        className={`w-11 h-11 rounded-xl ${item.bgClass} ${item.iconColorClass} flex items-center justify-center transition-transform duration-200 group-hover:scale-105`}
+        className={`w-11 h-11 rounded-xl ${item.bgClass} ${item.iconColorClass} flex items-center justify-center shrink-0`}
       >
         <Icon className="w-5 h-5" />
       </span>
-      <span className="text-xs font-bold text-[#1E2557] group-hover:text-[#2540C8] leading-snug line-clamp-1">
+      <span className="text-xs font-bold text-[#1E2557] group-hover:text-[#C02080] transition-colors leading-tight">
         {label}
       </span>
     </button>
@@ -200,7 +176,6 @@ interface EbookProductCardProps {
   product: ProductItem;
   wishlisted: boolean;
   onToggleWishlist: (id: string) => void;
-  onAddToCart: (product: ProductItem) => void;
   onOpenProduct: (product: ProductItem) => void;
 }
 
@@ -208,7 +183,6 @@ const EbookProductCard: React.FC<EbookProductCardProps> = ({
   product,
   wishlisted,
   onToggleWishlist,
-  onAddToCart,
   onOpenProduct,
 }) => {
   const { t } = useLanguage();
@@ -220,10 +194,10 @@ const EbookProductCard: React.FC<EbookProductCardProps> = ({
   );
 
   return (
-    <article className="group bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden hover:-translate-y-0.5 hover:shadow-lg hover:border-[#2540C8]/30 transition-all duration-200 flex flex-col">
-      <div className="relative bg-[#F4F5FA] p-4 sm:p-5 aspect-[4/4.3] flex items-center justify-center overflow-hidden">
+    <article className="group bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden hover:shadow-lg hover:border-[#2540C8]/35 transition-all flex flex-col h-full">
+      <div className="relative bg-[#F4F5FA] p-3 sm:p-3.5">
         {discountPct > 0 && (
-          <span className="absolute top-3 left-3 z-10 px-2 py-0.5 rounded-md bg-[#C02080] text-white text-[11px] font-bold tabular-nums shadow-xs">
+          <span className="absolute top-5 left-5 z-10 px-2 py-0.5 rounded-md bg-[#C02080] text-white text-[11px] font-bold tabular-nums shadow-xs">
             -{discountPct}%
           </span>
         )}
@@ -233,7 +207,7 @@ const EbookProductCard: React.FC<EbookProductCardProps> = ({
           aria-label={t('উইশলিস্টে সংরক্ষণ করুন', 'Toggle wishlist')}
           aria-pressed={wishlisted}
           onClick={() => onToggleWishlist(product.id)}
-          className={`absolute top-3 right-3 z-10 w-8 h-8 rounded-full flex items-center justify-center border transition-colors cursor-pointer ${
+          className={`absolute top-5 right-5 z-10 w-8 h-8 rounded-full flex items-center justify-center border transition-colors cursor-pointer ${
             wishlisted
               ? 'bg-[#FDF2F8] border-[#C02080]/40 text-[#C02080]'
               : 'bg-white/95 border-[#E2E8F0] text-[#5A5F76] hover:text-[#C02080]'
@@ -245,10 +219,11 @@ const EbookProductCard: React.FC<EbookProductCardProps> = ({
         <button
           type="button"
           onClick={() => onOpenProduct(product)}
-          className="w-full h-full flex items-center justify-center cursor-pointer"
+          aria-label={t(`${product.title} বিস্তারিত দেখুন`, `View details for ${product.title}`)}
+          className="w-full aspect-[3/4] rounded-xl overflow-hidden bg-white flex items-center justify-center cursor-pointer"
         >
           {imgFailed ? (
-            <div className="w-full h-full rounded-xl bg-gradient-to-br from-[#EBF4FD] to-[#EAEFF7] flex flex-col items-center justify-center p-4 text-center">
+            <div className="w-full h-full bg-gradient-to-br from-[#EBF4FD] to-[#EAEFF7] flex flex-col items-center justify-center p-4 text-center">
               <BookOpen className="w-9 h-9 text-[#233488] mb-2" />
               <span className="text-xs font-bold text-[#1E2557] line-clamp-2">
                 {product.title}
@@ -257,27 +232,29 @@ const EbookProductCard: React.FC<EbookProductCardProps> = ({
           ) : (
             <img
               src={product.image}
-              alt={product.title}
+              alt={`${product.title} — ${product.type} cover`}
               referrerPolicy="no-referrer"
               loading="lazy"
+              decoding="async"
               onError={() => setImgFailed(true)}
-              className="h-full w-auto object-contain rounded-md shadow-xs transition-transform duration-200 group-hover:scale-[1.03]"
+              className="w-full h-full object-cover transition-transform duration-150 group-hover:scale-[1.03]"
             />
           )}
         </button>
       </div>
 
-      <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between gap-3">
+      <div className="p-3.5 sm:p-4 flex-1 flex flex-col">
         <div className="space-y-1.5">
           <p className="text-[11px] font-medium text-[#5A5F76] truncate">
             {product.type} · {product.classLabel}
           </p>
+
           <button
             type="button"
             onClick={() => onOpenProduct(product)}
             className="text-left block w-full cursor-pointer"
           >
-            <h3 className="font-display text-sm sm:text-[15px] font-bold text-[#1E2557] group-hover:text-[#2540C8] transition-colors line-clamp-2 leading-snug min-h-[2.6em]">
+            <h3 className="font-display text-sm sm:text-[15px] font-bold text-[#1E2557] group-hover:text-[#C02080] transition-colors line-clamp-2 leading-snug min-h-[2.6em]">
               {product.title}
             </h3>
           </button>
@@ -291,23 +268,30 @@ const EbookProductCard: React.FC<EbookProductCardProps> = ({
           </div>
         </div>
 
-        <div className="space-y-2.5 pt-2 border-t border-[#ECEEF6]">
-          <div className="flex items-baseline gap-2 tabular-nums">
-            <span className="text-base sm:text-lg font-extrabold text-[#2540C8]">
-              ৳{product.price}
-            </span>
-            <span className="text-xs text-[#5A5F76]/70 line-through">
-              ৳{product.originalPrice}
+        <div className="mt-auto pt-3 space-y-2.5 border-t border-[#ECEEF6]">
+          <div className="flex items-baseline justify-between gap-2 tabular-nums">
+            <div className="flex items-baseline gap-2">
+              <span className="text-base sm:text-lg font-extrabold text-[#2540C8]">
+                ৳{product.price}
+              </span>
+              {product.originalPrice > product.price && (
+                <span className="text-xs text-[#5A5F76]/70 line-through">
+                  ৳{product.originalPrice}
+                </span>
+              )}
+            </div>
+            <span className="text-[11px] font-medium text-[#5A5F76]">
+              {product.pages}p
             </span>
           </div>
 
           <button
             type="button"
-            onClick={() => onAddToCart(product)}
-            className="w-full py-2.5 px-3 rounded-xl bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+            onClick={() => onOpenProduct(product)}
+            className="w-full py-2.5 px-3 rounded-xl bg-[#2540C8] hover:bg-[#C02080] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
           >
-            <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
-            <span>{t('কার্টে যোগ করুন', 'Add to Cart')}</span>
+            <Zap className="w-3.5 h-3.5 shrink-0" />
+            <span>{t('এখনই কিনুন', 'Buy Now')}</span>
           </button>
         </div>
       </div>
@@ -325,27 +309,35 @@ const CompactBestSellerCard: React.FC<{
     <button
       type="button"
       onClick={() => onOpenProduct(product)}
-      className="group bg-white rounded-2xl border border-[#E2E8F0] hover:border-[#2540C8]/40 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 p-3 text-left flex flex-col gap-2.5 cursor-pointer"
+      className="group bg-white rounded-2xl border border-[#E2E8F0] hover:border-[#C02080]/40 hover:shadow-md transition-all p-3 text-left flex flex-col h-full cursor-pointer"
     >
-      <div className="w-full aspect-[3/3.6] rounded-xl bg-[#F4F5FA] p-3 flex items-center justify-center overflow-hidden">
+      <div className="w-full aspect-[3/4] rounded-xl bg-[#F4F5FA] overflow-hidden flex items-center justify-center">
         {imgFailed ? (
           <BookOpen className="w-7 h-7 text-[#233488]" />
         ) : (
           <img
             src={product.image}
-            alt={product.title}
+            alt={`${product.title} — ${product.type} cover`}
             referrerPolicy="no-referrer"
             loading="lazy"
+            decoding="async"
             onError={() => setImgFailed(true)}
-            className="h-full w-auto object-contain rounded shadow-2xs transition-transform duration-200 group-hover:scale-105"
+            className="w-full h-full object-cover transition-transform duration-150 group-hover:scale-[1.03]"
           />
         )}
       </div>
-      <div className="space-y-1">
-        <h3 className="font-display text-xs sm:text-[13px] font-bold text-[#1E2557] group-hover:text-[#C02080] transition-colors line-clamp-2 leading-snug">
+      <div className="pt-2.5 flex-1 flex flex-col justify-between gap-1.5">
+        <h3 className="font-display text-xs sm:text-[13px] font-bold text-[#1E2557] group-hover:text-[#C02080] transition-colors line-clamp-2 leading-snug min-h-[2.6em]">
           {product.title}
         </h3>
-        <p className="text-xs font-bold text-[#2540C8] tabular-nums">৳{product.price}</p>
+        <div className="flex items-baseline gap-1.5 tabular-nums">
+          <span className="text-xs font-bold text-[#2540C8]">৳{product.price}</span>
+          {product.originalPrice > product.price && (
+            <span className="text-[11px] text-[#5A5F76]/70 line-through">
+              ৳{product.originalPrice}
+            </span>
+          )}
+        </div>
       </div>
     </button>
   );
@@ -355,7 +347,6 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
   selectedCategory,
   onSelectCategory,
   initialSearch = '',
-  onAddToCart,
   onOpenProduct,
 }) => {
   const { lang, t } = useLanguage();
@@ -381,6 +372,10 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
     setActiveStoreCat(mapExternalCategoryToStoreId(selectedCategory));
   }, [selectedCategory]);
 
+  useEffect(() => {
+    setQuery(initialSearch);
+  }, [initialSearch]);
+
   const handleSelectStoreCategory = (id: StoreCategoryId) => {
     isInternalCatChangeRef.current = true;
     setActiveStoreCat(id);
@@ -402,14 +397,18 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
     catalogRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const catalogIndexMap = useMemo(() => {
+    const map = new Map<string, number>();
+    PRODUCTS.forEach((p, idx) => map.set(p.id, idx));
+    return map;
+  }, []);
+
   const filteredProducts = useMemo(() => {
     const q = query.trim().toLowerCase();
 
     const filtered = PRODUCTS.filter((item) => {
       let matchesCat = true;
-      if (activeStoreCat === 'school-notes') {
-        matchesCat = item.category === 'school';
-      } else if (activeStoreCat === 'ssc') {
+      if (activeStoreCat === 'primary' || activeStoreCat === 'secondary') {
         matchesCat =
           item.category === 'school' ||
           item.classLabel.toLowerCase().includes('ssc');
@@ -417,24 +416,22 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
         matchesCat = item.category === 'college';
       } else if (activeStoreCat === 'admission') {
         matchesCat = item.category === 'university';
-      } else if (activeStoreCat === 'medical') {
-        matchesCat = item.category === 'medical';
       } else if (activeStoreCat === 'job-prep') {
         matchesCat = item.category === 'job-prep';
       } else if (activeStoreCat === 'english') {
         matchesCat =
           item.title.toLowerCase().includes('english') ||
           item.description.toLowerCase().includes('english');
-      } else if (activeStoreCat === 'others') {
-        matchesCat = item.category === 'engineering';
       }
 
       const matchesSearch =
         !q ||
         item.title.toLowerCase().includes(q) ||
+        item.author.toLowerCase().includes(q) ||
         item.classLabel.toLowerCase().includes(q) ||
         item.description.toLowerCase().includes(q) ||
-        item.type.toLowerCase().includes(q);
+        item.type.toLowerCase().includes(q) ||
+        item.chapters.some((ch) => ch.toLowerCase().includes(q));
 
       return matchesCat && matchesSearch;
     });
@@ -443,7 +440,10 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
     if (sortBy === 'popular') {
       sorted.sort((a, b) => a.popularityRank - b.popularityRank);
     } else if (sortBy === 'latest') {
-      sorted.sort((a, b) => b.pages - a.pages);
+      sorted.sort(
+        (a, b) =>
+          (catalogIndexMap.get(b.id) ?? 0) - (catalogIndexMap.get(a.id) ?? 0),
+      );
     } else if (sortBy === 'price-asc') {
       sorted.sort((a, b) => a.price - b.price);
     } else if (sortBy === 'price-desc') {
@@ -451,7 +451,7 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
     }
 
     return sorted;
-  }, [activeStoreCat, query, sortBy]);
+  }, [activeStoreCat, query, sortBy, catalogIndexMap]);
 
   const bestSellingProducts = useMemo(() => {
     return [...PRODUCTS].sort((a, b) => a.popularityRank - b.popularityRank).slice(0, 6);
@@ -475,6 +475,9 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
     setSortBy('popular');
     onSelectCategory('all');
   };
+
+  const hasConfiguredMembershipPrice =
+    MEMBERSHIP_CONFIG.monthlyPrice !== null && MEMBERSHIP_CONFIG.monthlyPrice > 0;
 
   return (
     <div className="bg-[#F8FAFC] overflow-x-hidden">
@@ -502,7 +505,7 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
               <button
                 type="button"
                 onClick={scrollToCatalog}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2540C8] hover:bg-[#C02080] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <BookOpen className="w-4 h-4" />
                 <span>{t('ই-বুক দেখুন', 'Browse Ebooks')}</span>
@@ -515,7 +518,7 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
                   handleSelectStoreCategory('job-prep');
                   scrollToCatalog();
                 }}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-[#FDF2F8] text-[#233488] hover:text-[#C02080] border border-[#DCE4F0] hover:border-[#C02080]/40 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-[#C02080] text-[#233488] hover:text-white border border-[#DCE4F0] hover:border-[#C02080] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <span>{t('জনপ্রিয় গাইড দেখুন', 'Popular Guides')}</span>
               </button>
@@ -539,6 +542,8 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
                     'Bangladeshi college student reading a study book',
                   )}
                   referrerPolicy="no-referrer"
+                  fetchPriority="high"
+                  decoding="async"
                   onError={() => setHeroImgFailed(true)}
                   className="w-full h-full object-cover object-top sm:object-center"
                 />
@@ -549,8 +554,8 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
       </section>
 
       <main className="max-w-[1240px] mx-auto px-4 sm:px-6 py-10 space-y-12">
-        {/* 2. Horizontal Ebook Categories (No Left Sidebar) */}
-        <section aria-label="Ebook Categories" className="space-y-4">
+        {/* 2. Horizontal Ebook Categories (Responsive Scroll on Mobile, 8-col Grid on Desktop) */}
+        <section aria-label={t('ই-বুক ক্যাটাগরি', 'Ebook Categories')} className="space-y-4">
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-display text-lg sm:text-xl font-bold text-[#1E2557]">
               {t('বিষয়ভিত্তিক ক্যাটাগরি নির্বাচন করুন', 'Browse by Ebook Category')}
@@ -566,7 +571,7 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
             )}
           </div>
 
-          <div className="flex md:grid md:grid-cols-4 lg:grid-cols-8 gap-3 overflow-x-auto md:overflow-visible pb-2 md:pb-0 snap-x">
+          <div className="flex md:grid md:grid-cols-3 lg:grid-cols-6 gap-3 overflow-x-auto no-scrollbar md:overflow-visible pb-2 md:pb-0 snap-x snap-mandatory">
             {STORE_CATEGORIES.map((cat) => (
               <EbookCategoryCard
                 key={cat.id}
@@ -582,28 +587,45 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
         </section>
 
         {/* 3. Search and Filter Section */}
-        <section aria-label="Search and Filter Ebooks">
+        <section aria-label={t('ই-বুক খুঁজুন ও ফিল্টার করুন', 'Search and Filter Ebooks')}>
           <form
             onSubmit={handleSearchSubmit}
             className="bg-white rounded-2xl border border-[#E2E8F0] shadow-xs p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center"
           >
             <div className="relative sm:col-span-2 lg:col-span-5">
-              <Search className="w-4 h-4 text-[#2540C8] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <label htmlFor="ebook-search-input" className="sr-only">
+                {t('ই-বুক, নোটস, বই খুঁজুন', 'Search ebooks, notes, books')}
+              </label>
+              <Search className="w-4 h-4 text-[#2540C8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
+                id="ebook-search-input"
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t(
-                  'ই-বুক, নোটস, বই খুঁজুন...',
-                  'Search ebooks, notes, books...',
+                  'ই-বুক, নোটস, বই বা লেখক খুঁজুন...',
+                  'Search ebooks, notes, chapters, or author...',
                 )}
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-[#1F243D] placeholder:text-[#5A5F76] focus:outline-none focus:ring-2 focus:ring-[#2540C8] focus:bg-white"
+                className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-[#1F243D] placeholder:text-[#5A5F76] focus:outline-none focus:ring-2 focus:ring-[#2540C8] focus:bg-white"
               />
+              {query && (
+                <button
+                  type="button"
+                  aria-label={t('সার্চ মুছুন', 'Clear search')}
+                  onClick={() => setQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-[#5A5F76] hover:text-[#C02080] hover:bg-[#FDF2F8] transition-colors cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
 
             <div className="relative lg:col-span-3">
+              <label htmlFor="ebook-category-select" className="sr-only">
+                {t('ক্যাটাগরি ফিল্টার', 'Filter by category')}
+              </label>
               <select
-                aria-label={t('ক্যাটাগরি ফিল্টার', 'Filter by category')}
+                id="ebook-category-select"
                 value={activeStoreCat}
                 onChange={(e) =>
                   handleSelectStoreCategory(e.target.value as StoreCategoryId)
@@ -621,8 +643,11 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
             </div>
 
             <div className="relative lg:col-span-2">
+              <label htmlFor="ebook-sort-select" className="sr-only">
+                {t('সর্ট করুন', 'Sort ebooks')}
+              </label>
               <select
-                aria-label={t('সর্ট করুন', 'Sort ebooks')}
+                id="ebook-sort-select"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortOption)}
                 className="w-full appearance-none pl-3.5 pr-9 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm font-medium text-[#1F243D] focus:outline-none focus:ring-2 focus:ring-[#2540C8] cursor-pointer"
@@ -638,7 +663,7 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
             <div className="lg:col-span-2">
               <button
                 type="submit"
-                className="w-full py-2.5 px-4 rounded-xl bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                className="w-full py-2.5 px-4 rounded-xl bg-[#2540C8] hover:bg-[#C02080] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Search className="w-4 h-4" />
                 <span>{t('খুঁজুন', 'Search')}</span>
@@ -662,7 +687,7 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
               </p>
             </div>
 
-            {(query || activeStoreCat !== 'all') && (
+            {(query || activeStoreCat !== 'all' || sortBy !== 'popular') && (
               <button
                 type="button"
                 onClick={resetAllFilters}
@@ -685,20 +710,19 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="px-4 py-2 rounded-xl bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#2540C8] hover:bg-[#C02080] text-white text-xs font-semibold transition-colors cursor-pointer"
               >
                 {t('সব ই-বুক দেখুন', 'View All Ebooks')}
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 items-stretch">
               {filteredProducts.map((product) => (
                 <EbookProductCard
                   key={product.id}
                   product={product}
                   wishlisted={wishlistedIds.includes(product.id)}
                   onToggleWishlist={handleToggleWishlist}
-                  onAddToCart={onAddToCart}
                   onOpenProduct={onOpenProduct}
                 />
               ))}
@@ -709,30 +733,35 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
         {/* 5. Premium Membership Banner */}
         <section className="rounded-3xl bg-gradient-to-r from-[#10153A] via-[#1E2557] to-[#2540C8] text-white p-6 sm:p-10 overflow-hidden shadow-md">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-8 space-y-4">
-              <div className="inline-flex items-center gap-2 text-xs font-bold text-[#F472B6] uppercase tracking-wider">
-                <Sparkles className="w-4 h-4" />
-                <span>{t('এক্সপোজ মেম্বারশিপ', 'Expose Membership')}</span>
+            <div className="lg:col-span-8 space-y-5">
+              <div className="space-y-2">
+                <p className="inline-flex items-center gap-2 text-xs font-bold text-[#F472B6] tracking-wide">
+                  <Sparkles className="w-4 h-4 shrink-0" />
+                  <span>{t('এক্সপোজ মেম্বারশিপ', 'Expose Membership')}</span>
+                </p>
+
+                <h2 className="font-display text-2xl sm:text-3xl font-extrabold leading-tight [text-wrap:balance]">
+                  {t('এক্সপোজ প্রিমিয়ামে যুক্ত হোন', 'Go Premium with Expose')}
+                </h2>
+
+                <p className="text-sm sm:text-base text-slate-200 max-w-2xl leading-relaxed">
+                  {t(
+                    'একই মেম্বারশিপে আনলক করুন সম্পূর্ণ ডিজিটাল ই-বুক লাইব্রেরি, মডেল টেস্ট সমাধান এবং নিয়মিত আপডেটকৃত নোটস।',
+                    'Unlock full access to our digital ebook library, detailed model test solutions, and newly published study editions.',
+                  )}
+                </p>
               </div>
 
-              <h2 className="font-display text-2xl sm:text-3xl font-extrabold leading-tight [text-wrap:balance]">
-                {t('এক্সপোজ প্রিমিয়ামে যুক্ত হোন', 'Go Premium with Expose')}
-              </h2>
-
-              <p className="text-sm sm:text-base text-slate-200 max-w-2xl">
-                {t(
-                  'আনলক করুন এক্সক্লুসিভ ই-বুক, মডেল টেস্ট এবং আরও অনেক প্রিমিয়াম সুবিধা!',
-                  'Unlock exclusive ebooks, mock tests and more!',
-                )}
-              </p>
-
-              <ul className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+              <ul className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {[
                   t('আনলিমিটেড ডাউনলোড', 'Unlimited Downloads'),
-                  t('এক্সক্লুসিভ কনটেন্ট', 'Exclusive Content'),
-                  t('বিশেষ ডিসকাউন্ট', 'Special Discounts'),
+                  t('এক্সক্লুসিভ কনটেন্ট ও নোট', 'Exclusive Study Notes'),
+                  t('বিশেষ সদস্য ডিসকাউন্ট', 'Member Discounts'),
                 ].map((benefit) => (
-                  <li key={benefit} className="flex items-center gap-2 text-xs sm:text-sm font-medium text-white">
+                  <li
+                    key={benefit}
+                    className="rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5 flex items-center gap-2.5 text-xs sm:text-sm font-medium text-white"
+                  >
                     <span className="w-5 h-5 rounded-full bg-[#C02080] text-white flex items-center justify-center shrink-0">
                       <Check className="w-3 h-3" />
                     </span>
@@ -741,25 +770,42 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
                 ))}
               </ul>
 
-              <div className="pt-2 flex flex-wrap items-center gap-3">
+              <div className="pt-1 flex flex-wrap items-center gap-4">
                 <button
                   type="button"
                   onClick={() => setPremiumRequested(true)}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#C02080] hover:bg-[#9E1667] text-white text-sm font-semibold transition-colors shadow-sm cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#C02080] hover:bg-[#9E1667] text-white text-sm font-semibold transition-colors shadow-sm cursor-pointer whitespace-nowrap"
                 >
                   <span>
                     {premiumRequested
-                      ? t('প্রিমিয়াম আবেদন গৃহীত হয়েছে ✓', 'Premium Access Requested ✓')
+                      ? t('প্রিমিয়াম আবেদন গৃহীত হয়েছে ✓', 'Early Access Requested ✓')
                       : t('প্রিমিয়াম অ্যাক্সেস নিন', 'Get Premium Access')}
                   </span>
                   {!premiumRequested && <ArrowRight className="w-4 h-4" />}
                 </button>
-                {premiumRequested && (
-                  <span className="text-xs text-[#FFF7E3] font-medium">
-                    {t(
-                      'এক্সপোজ প্রিমিয়াম লঞ্চের সাথে সাথেই আপনাকে ইমেইলে জানানো হবে।',
-                      'You are on the early-access list for Expose Premium.',
-                    )}
+
+                {hasConfiguredMembershipPrice ? (
+                  <div className="text-sm text-white tabular-nums">
+                    <span className="font-extrabold text-lg">
+                      {MEMBERSHIP_CONFIG.currencySymbol}
+                      {MEMBERSHIP_CONFIG.monthlyPrice}
+                    </span>
+                    <span className="text-slate-300 text-xs">
+                      {' '}
+                      / {t('মাস', 'month')}
+                    </span>
+                  </div>
+                ) : (
+                  <span className="text-xs text-slate-200 font-medium">
+                    {premiumRequested
+                      ? t(
+                          'এক্সপোজ প্রিমিয়াম চালুর সাথে সাথেই আপনাকে জানানো হবে।',
+                          'We will notify you when Expose Premium launches.',
+                        )
+                      : t(
+                          'আর্লি অ্যাক্সেস তালিকা খোলা আছে — লঞ্চের সময় মূল্য জানানো হবে',
+                          'Early-access registration open · Official pricing announced at launch',
+                        )}
                   </span>
                 )}
               </div>
@@ -767,23 +813,20 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
 
             {/* Right Illustration: Graduation Cap & Books */}
             <div className="lg:col-span-4 flex justify-center lg:justify-end">
-              <div className="relative w-52 h-44 sm:w-60 sm:h-48 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-xs flex items-center justify-center p-6">
+              <div className="relative w-52 h-44 sm:w-60 sm:h-48 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center p-6">
                 <svg
                   viewBox="0 0 220 170"
                   className="w-full h-full"
                   aria-hidden="true"
                 >
-                  {/* Stacked books */}
                   <rect x="34" y="114" width="152" height="22" rx="6" fill="#FFFFFF" opacity="0.95" />
                   <rect x="44" y="119" width="24" height="12" rx="3" fill="#2540C8" />
                   <rect x="48" y="88" width="136" height="22" rx="6" fill="#FFF7E3" />
                   <rect x="58" y="93" width="22" height="12" rx="3" fill="#C02080" />
-                  {/* Graduation cap */}
                   <polygon points="110,22 182,52 110,80 38,52" fill="#F472B6" />
                   <path d="M68,64 L68,86 C68,94 152,94 152,86 L152,64 L110,80 Z" fill="#C02080" />
                   <line x1="176" y1="54" x2="176" y2="86" stroke="#FFF7E3" strokeWidth="3.5" strokeLinecap="round" />
                   <circle cx="176" cy="90" r="5" fill="#FFF7E3" />
-                  {/* Accent stars */}
                   <circle cx="32" cy="40" r="3.5" fill="#FFF7E3" />
                   <circle cx="188" cy="34" r="2.5" fill="#F472B6" />
                 </svg>
@@ -792,7 +835,7 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
           </div>
         </section>
 
-        {/* 6. Best Selling Ebooks (6 Compact Cards in 1 Row on Desktop) */}
+        {/* 6. Best Selling Ebooks */}
         <section className="space-y-5">
           <div className="flex items-center justify-between gap-4">
             <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#1E2557]">
@@ -811,7 +854,7 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
             </button>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 items-stretch">
             {bestSellingProducts.map((product) => (
               <CompactBestSellerCard
                 key={`bestseller-${product.id}`}
@@ -855,7 +898,11 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
                 onSubmit={handleNewsletter}
                 className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 max-w-lg mx-auto pt-1"
               >
+                <label htmlFor="ebook-newsletter-email" className="sr-only">
+                  {t('আপনার ইমেইল লিখুন', 'Enter your email address')}
+                </label>
                 <input
+                  id="ebook-newsletter-email"
                   type="email"
                   required
                   value={newsletterEmail}
@@ -865,7 +912,7 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
                 />
                 <button
                   type="submit"
-                  className="px-6 py-3 rounded-xl bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  className="px-6 py-3 rounded-xl bg-[#2540C8] hover:bg-[#C02080] text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   {t('সাবস্ক্রাইব', 'Subscribe')}
                 </button>

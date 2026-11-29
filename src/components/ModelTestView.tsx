@@ -22,7 +22,6 @@ type TestFilterId =
   | 'all'
   | 'ssc-hsc'
   | 'admission'
-  | 'medical-eng'
   | 'job-prep'
   | 'english-gk';
 
@@ -35,7 +34,6 @@ export const ModelTestView: React.FC<ModelTestViewProps> = ({
     if (
       lower === 'ssc-hsc' ||
       lower === 'admission' ||
-      lower === 'medical-eng' ||
       lower === 'job-prep' ||
       lower === 'english-gk'
     ) {
@@ -54,7 +52,6 @@ export const ModelTestView: React.FC<ModelTestViewProps> = ({
     if (
       lower === 'ssc-hsc' ||
       lower === 'admission' ||
-      lower === 'medical-eng' ||
       lower === 'job-prep' ||
       lower === 'english-gk'
     ) {
@@ -128,11 +125,6 @@ export const ModelTestView: React.FC<ModelTestViewProps> = ({
       en: 'University Admission',
       badgeClass: 'bg-[#F5F3FF] text-[#7C3AED]',
     },
-    'medical-eng': {
-      bn: 'মেডিকেল ও ইঞ্জিনিয়ারিং',
-      en: 'Medical & Engineering',
-      badgeClass: 'bg-[#FEF2F2] text-[#DC2626]',
-    },
     'job-prep': {
       bn: 'বিসিএস ও ব্যাংক',
       en: 'BCS & Bank Job',
@@ -165,8 +157,8 @@ export const ModelTestView: React.FC<ModelTestViewProps> = ({
 
             <p className="text-sm text-[#4B526E] max-w-xl leading-relaxed">
               {t(
-                'এসএসসি, এইচএসসি, বিশ্ববিদ্যালয়, মেডিকেল, ইঞ্জিনিয়ারিং এবং বিসিএস ও ব্যাংক চাকরির প্রস্তুতি যাচাই করুন রিয়েল-টাইম এমসিকিউ পরীক্ষার মাধ্যমে।',
-                'Simulate exam-hall pressure across SSC, HSC, University, Medical, Engineering, and BCS/Bank tracks with automatic scoring and answer explanations.',
+                'এসএসসি, এইচএসসি, বিশ্ববিদ্যালয় এবং বিসিএস ও ব্যাংক চাকরির প্রস্তুতি যাচাই করুন রিয়েল-টাইম এমসিকিউ পরীক্ষার মাধ্যমে।',
+                'Simulate exam-hall pressure across SSC, HSC, University Admission, and BCS/Bank tracks with automatic scoring and answer explanations.',
               )}
             </p>
           </div>
@@ -238,7 +230,6 @@ export const ModelTestView: React.FC<ModelTestViewProps> = ({
                 { id: 'all' as const, bn: 'সব মডেল টেস্ট', en: 'All Tests' },
                 { id: 'ssc-hsc' as const, bn: 'এসএসসি ও এইচএসসি', en: 'SSC & HSC' },
                 { id: 'admission' as const, bn: 'বিশ্ববিদ্যালয় ভর্তি', en: 'University' },
-                { id: 'medical-eng' as const, bn: 'মেডিকেল ও প্রকৌশল', en: 'Medical & Eng' },
                 { id: 'job-prep' as const, bn: 'বিসিএস ও ব্যাংক', en: 'BCS & Bank' },
                 { id: 'english-gk' as const, bn: 'ইংরেজি ও GK', en: 'English & GK' },
               ].map((tab) => (
@@ -249,7 +240,7 @@ export const ModelTestView: React.FC<ModelTestViewProps> = ({
                   className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     activeFilter === tab.id
                       ? 'bg-[#2540C8] text-white shadow-xs'
-                      : 'text-[#4B526E] hover:text-[#1E2557] hover:bg-[#F4F5FA]'
+                      : 'text-[#4B526E] hover:text-[#C02080] hover:bg-[#FDF2F8]'
                   }`}
                 >
                   {lang === 'BN' ? tab.bn : tab.en}
@@ -303,7 +294,7 @@ export const ModelTestView: React.FC<ModelTestViewProps> = ({
                     <button
                       type="button"
                       onClick={() => startTest(test)}
-                      className="w-full py-2.5 px-4 rounded-xl bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                      className="w-full py-2.5 px-4 rounded-xl bg-[#2540C8] hover:bg-[#C02080] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                     >
                       <span>{t('পরীক্ষা শুরু করুন', 'Start Test')}</span>
                       <ArrowRight className="w-4 h-4" />
@@ -404,7 +395,7 @@ export const ModelTestView: React.FC<ModelTestViewProps> = ({
                     <button
                       type="button"
                       onClick={() => startTest(activeSet)}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2540C8] hover:bg-[#1D3E9E] text-white text-xs font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2540C8] hover:bg-[#C02080] text-white text-xs font-semibold transition-colors cursor-pointer"
                     >
                       <RotateCcw className="w-4 h-4" />
                       <span>{t('পুনরায় পরীক্ষা দিন', 'Retake Test')}</span>
@@ -412,7 +403,7 @@ export const ModelTestView: React.FC<ModelTestViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setActiveSet(null)}
-                      className="px-4 py-2.5 rounded-xl border border-[#E2E8F0] hover:bg-[#F4F5FA] text-[#1E2557] text-xs font-semibold cursor-pointer"
+                      className="px-4 py-2.5 rounded-xl border border-[#E2E8F0] hover:bg-[#FDF2F8] hover:text-[#C02080] hover:border-[#C02080]/40 text-[#1E2557] text-xs font-semibold transition-colors cursor-pointer"
                     >
                       {t('অন্য পরীক্ষা', 'All Tests')}
                     </button>
@@ -465,7 +456,7 @@ export const ModelTestView: React.FC<ModelTestViewProps> = ({
                         const isSelected = chosen === optIdx;
                         const isCorrect = optIdx === q.correctIndex;
                         let stateStyle =
-                          'border-[#E2E8F0] bg-white text-[#1F243D] hover:bg-[#F8FAFC] hover:border-[#2540C8]/40';
+                          'border-[#E2E8F0] bg-white text-[#1F243D] hover:bg-[#FDF2F8] hover:border-[#C02080]/45';
                         if (submitted) {
                           if (isCorrect) {
                             stateStyle =
