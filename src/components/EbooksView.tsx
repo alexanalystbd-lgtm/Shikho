@@ -16,10 +16,15 @@ import {
   ChevronDown,
   X,
   Zap,
+  PackageCheck,
 } from 'lucide-react';
 import {
+  computeCustomBundlePricing,
   EBOOK_HERO_IMAGE,
+  getBundleProducts,
   MEMBERSHIP_CONFIG,
+  NOTE_BUNDLES,
+  NoteBundleItem,
   PRODUCTS,
   CategoryKey,
   ProductItem,
@@ -31,6 +36,8 @@ interface EbooksViewProps {
   onSelectCategory: (cat: CategoryKey) => void;
   initialSearch?: string;
   onOpenProduct: (product: ProductItem) => void;
+  onOpenBundle: (bundle: NoteBundleItem) => void;
+  onOpenCustomBundle: (products: ProductItem[]) => void;
 }
 
 type StoreCategoryId =
@@ -348,20 +355,28 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
   onSelectCategory,
   initialSearch = '',
   onOpenProduct,
+  onOpenBundle,
+  onOpenCustomBundle,
 }) => {
   const { lang, t } = useLanguage();
-  const [query, setQuery] = useState(initialSearch);
+  const isInitialBundleFocus = initialSearch.trim().toLowerCase() === 'bundles';
+  const [query, setQuery] = useState(isInitialBundleFocus ? '' : initialSearch);
   const [activeStoreCat, setActiveStoreCat] = useState<StoreCategoryId>(() =>
     mapExternalCategoryToStoreId(selectedCategory),
   );
   const [sortBy, setSortBy] = useState<SortOption>('popular');
   const [wishlistedIds, setWishlistedIds] = useState<string[]>([]);
+  const [customBundleIds, setCustomBundleIds] = useState<string[]>([
+    'hsc-physics-master',
+    'english-grammar-handbook',
+  ]);
   const [premiumRequested, setPremiumRequested] = useState(false);
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
 
   const catalogRef = useRef<HTMLElement | null>(null);
+  const bundlesRef = useRef<HTMLElement | null>(null);
   const isInternalCatChangeRef = useRef(false);
 
   useEffect(() => {
@@ -373,7 +388,14 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
   }, [selectedCategory]);
 
   useEffect(() => {
-    setQuery(initialSearch);
+    if (initialSearch.trim().toLowerCase() === 'bundles') {
+      setQuery('');
+      setTimeout(() => {
+        bundlesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+    } else {
+      setQuery(initialSearch);
+    }
   }, [initialSearch]);
 
   const handleSelectStoreCategory = (id: StoreCategoryId) => {
@@ -393,8 +415,18 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
     );
   };
 
+  const handleToggleCustomBundleItem = (id: string) => {
+    setCustomBundleIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  };
+
   const scrollToCatalog = () => {
     catalogRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const scrollToBundles = () => {
+    bundlesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const catalogIndexMap = useMemo(() => {
@@ -457,6 +489,32 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
     return [...PRODUCTS].sort((a, b) => a.popularityRank - b.popularityRank).slice(0, 6);
   }, []);
 
+  const visibleBundles = useMemo(() => {
+    if (activeStoreCat === 'all' || activeStoreCat === 'english') {
+      return NOTE_BUNDLES;
+    }
+    const targetCat: CategoryKey =
+      activeStoreCat === 'primary' || activeStoreCat === 'secondary'
+        ? 'school'
+        : activeStoreCat === 'hsc'
+          ? 'college'
+          : activeStoreCat === 'admission'
+            ? 'university'
+            : 'job-prep';
+    const matched = NOTE_BUNDLES.filter((b) => b.category === targetCat);
+    return matched.length > 0 ? matched : NOTE_BUNDLES;
+  }, [activeStoreCat]);
+
+  const selectedCustomProducts = useMemo(
+    () => PRODUCTS.filter((p) => customBundleIds.includes(p.id)),
+    [customBundleIds],
+  );
+
+  const customBundlePricing = useMemo(
+    () => computeCustomBundlePricing(selectedCustomProducts),
+    [selectedCustomProducts],
+  );
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     scrollToCatalog();
@@ -514,13 +572,11 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
 
               <button
                 type="button"
-                onClick={() => {
-                  handleSelectStoreCategory('job-prep');
-                  scrollToCatalog();
-                }}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-[#C02080] text-[#233488] hover:text-white border border-[#DCE4F0] hover:border-[#C02080] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                onClick={scrollToBundles}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-[#C02080] text-[#C02080] hover:text-white border border-[#C02080]/40 hover:border-[#C02080] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <span>{t('জনপ্রিয় গাইড দেখুন', 'Popular Guides')}</span>
+                <Layers className="w-4 h-4" />
+                <span>{t('নোটস বান্ডিল ও কম্বো (২৫% ছাড়)', 'Notes Bundles & Combos')}</span>
               </button>
             </div>
           </div>
@@ -728,6 +784,292 @@ export const EbooksView: React.FC<EbooksViewProps> = ({
               ))}
             </div>
           )}
+        </section>
+
+        {/* 4B. Curated Notes Bundles & Custom Bundle Builder */}
+        <section ref={bundlesRef} className="space-y-8 scroll-mt-24">
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold text-[#C02080] uppercase tracking-wider">
+                  {t('কম্বো নোটস প্যাকেজ', 'Combo Study Bundles')}
+                </p>
+                <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#1E2557] mt-0.5">
+                  {t('নোটস বান্ডিল ও সাশ্রয়ী কম্বো অফার', 'Curated Notes Bundles & Combo Packs')}
+                </h2>
+                <p className="text-xs sm:text-sm text-[#5A5F76] mt-0.5">
+                  {t(
+                    'একাধিক নোট একসাথে বান্ডিলে নিয়ে বাঁচান ৪৫% পর্যন্ত — ভেতরের পেজ প্রিভিউ দেখে তারপর কিনুন',
+                    'Save up to 45% with curated multi-note packs — preview sample pages of each note before buying',
+                  )}
+                </p>
+              </div>
+              {activeStoreCat !== 'all' && (
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="text-xs font-bold text-[#2540C8] hover:text-[#C02080] transition-colors cursor-pointer"
+                >
+                  {t('সব বান্ডিল দেখুন', 'Show All Bundles')}
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
+              {visibleBundles.map((bundle) => {
+                const items = getBundleProducts(bundle);
+                const totalPages = items.reduce((s, p) => s + p.pages, 0);
+                const savingsAmt = Math.max(0, bundle.originalTotalPrice - bundle.bundlePrice);
+                const discountPct = Math.round(
+                  (savingsAmt / bundle.originalTotalPrice) * 100,
+                );
+
+                return (
+                  <article
+                    key={bundle.id}
+                    className="bg-white rounded-2xl border border-[#DCE4F0] hover:border-[#C02080]/45 hover:shadow-lg transition-all p-5 sm:p-6 flex flex-col justify-between gap-5"
+                  >
+                    <div className="space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="font-bold text-[#2540C8]">
+                          {lang === 'BN' ? bundle.levelLabelBn : bundle.levelLabelEn} ·{' '}
+                          {items.length} {t('টি নোট', 'Notes')} · {totalPages}{' '}
+                          {t('পৃষ্ঠা', 'Pages')}
+                        </span>
+                        <span className="font-bold text-[#C02080] tabular-nums">
+                          {t(`সাশ্রয় ৳${savingsAmt} (-${discountPct}%)`, `Save ৳${savingsAmt} (-${discountPct}%)`)}
+                        </span>
+                      </div>
+
+                      {/* Cover thumbnails + title */}
+                      <div className="flex items-start gap-4">
+                        <button
+                          type="button"
+                          onClick={() => onOpenBundle(bundle)}
+                          className="flex items-center -space-x-3 shrink-0 cursor-pointer group"
+                          aria-label={lang === 'BN' ? bundle.titleBn : bundle.titleEn}
+                        >
+                          {items.slice(0, 3).map((p, idx) => (
+                            <img
+                              key={p.id}
+                              src={p.image}
+                              alt={p.title}
+                              referrerPolicy="no-referrer"
+                              className={`w-14 h-20 object-cover rounded-lg border-2 border-white shadow-sm transition-transform group-hover:scale-[1.03] ${
+                                idx === 1 ? '-translate-y-1' : ''
+                              }`}
+                            />
+                          ))}
+                        </button>
+
+                        <div className="min-w-0 space-y-1">
+                          <button
+                            type="button"
+                            onClick={() => onOpenBundle(bundle)}
+                            className="text-left cursor-pointer"
+                          >
+                            <h3 className="font-display text-base sm:text-lg font-extrabold text-[#1E2557] hover:text-[#C02080] transition-colors leading-snug">
+                              {lang === 'BN' ? bundle.titleBn : bundle.titleEn}
+                            </h3>
+                          </button>
+                          <p className="text-xs text-[#5A5F76] leading-relaxed line-clamp-2">
+                            {lang === 'BN' ? bundle.descriptionBn : bundle.descriptionEn}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Included Notes List */}
+                      <ul className="space-y-1.5 pt-2 border-t border-[#ECEEF6] text-xs text-[#334155]">
+                        {items.map((p) => (
+                          <li key={p.id} className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-2 min-w-0">
+                              <Check className="w-3.5 h-3.5 text-[#16A34A] shrink-0" />
+                              <span className="truncate font-medium">{p.title}</span>
+                            </span>
+                            <span className="text-[11px] text-[#5A5F76] tabular-nums shrink-0">
+                              {p.pages}p · <span className="line-through">৳{p.price}</span>
+                            </span>
+                          </li>
+                        ))}
+                        {(lang === 'BN' ? bundle.bonusNotesBn : bundle.bonusNotesEn)
+                          .slice(0, 1)
+                          .map((bonus) => (
+                            <li
+                              key={bonus}
+                              className="flex items-center gap-2 text-[#C02080] font-semibold pt-0.5"
+                            >
+                              <PackageCheck className="w-3.5 h-3.5 shrink-0" />
+                              <span className="truncate">{bonus}</span>
+                            </li>
+                          ))}
+                      </ul>
+                    </div>
+
+                    <div className="pt-3 border-t border-[#ECEEF6] flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-baseline gap-2.5 tabular-nums">
+                        <span className="font-display text-xl font-extrabold text-[#2540C8]">
+                          ৳{bundle.bundlePrice}
+                        </span>
+                        <span className="text-xs text-[#5A5F76] line-through">
+                          ৳{bundle.originalTotalPrice}
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => onOpenBundle(bundle)}
+                        className="px-5 py-2.5 rounded-xl bg-[#2540C8] hover:bg-[#C02080] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        <Zap className="w-3.5 h-3.5 shrink-0" />
+                        <span>{t('প্রিভিউ ও বান্ডিল কিনুন', 'Preview & Buy Bundle')}</span>
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Interactive Custom Bundle Builder */}
+          <div className="rounded-3xl bg-white border border-[#DCEBFA] shadow-xs p-5 sm:p-8 space-y-6">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#ECEEF6] pb-5">
+              <div className="space-y-1">
+                <p className="text-xs font-bold text-[#2540C8] uppercase tracking-wider">
+                  {t('কাস্টম বান্ডিল বিল্ডার', 'Build Your Own Notes Bundle')}
+                </p>
+                <h3 className="font-display text-xl sm:text-2xl font-extrabold text-[#1E2557]">
+                  {t(
+                    'নিজের পছন্দমতো নোটস বাছাই করে কাস্টম বান্ডিল তৈরি করুন',
+                    'Pick Any 2+ Notes & Save Up to 25% Automatically',
+                  )}
+                </h3>
+                <p className="text-xs sm:text-sm text-[#5A5F76]">
+                  {t(
+                    '২টি নোট বাছাই করলে ১৫% ছাড় এবং ৩টি বা তার বেশি নোট বাছাই করলে ২৫% বান্ডিল ছাড় পাবেন।',
+                    'Select 2 notes for 15% combo off, or 3+ notes for 25% off — preview pages inside before checkout.',
+                  )}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2 text-xs font-bold tabular-nums shrink-0">
+                <span
+                  className={`px-3 py-1.5 rounded-lg border ${
+                    selectedCustomProducts.length === 2
+                      ? 'bg-[#FDF2F8] border-[#C02080] text-[#C02080]'
+                      : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#5A5F76]'
+                  }`}
+                >
+                  {t('২টি নোট = ১৫% ছাড়', '2 Notes = 15% OFF')}
+                </span>
+                <span
+                  className={`px-3 py-1.5 rounded-lg border ${
+                    selectedCustomProducts.length >= 3
+                      ? 'bg-[#FDF2F8] border-[#C02080] text-[#C02080]'
+                      : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#5A5F76]'
+                  }`}
+                >
+                  {t('৩টি+ নোট = ২৫% ছাড়', '3+ Notes = 25% OFF')}
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              {PRODUCTS.map((item) => {
+                const isSelected = customBundleIds.includes(item.id);
+                return (
+                  <button
+                    key={`custom-${item.id}`}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => handleToggleCustomBundleItem(item.id)}
+                    className={`rounded-2xl border p-3.5 text-left flex items-center gap-3 transition-all cursor-pointer ${
+                      isSelected
+                        ? 'bg-[#F5F8FF] border-[#2540C8] ring-2 ring-[#2540C8]/15'
+                        : 'bg-[#F8FAFC] border-[#E2E8F0] hover:border-[#C02080]/45 hover:bg-[#FDF2F8]/40'
+                    }`}
+                  >
+                    <span
+                      className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+                        isSelected
+                          ? 'bg-[#2540C8] border-[#2540C8] text-white'
+                          : 'bg-white border-[#CBD5E1]'
+                      }`}
+                    >
+                      {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                    </span>
+
+                    <img
+                      src={item.image}
+                      alt={item.title}
+                      referrerPolicy="no-referrer"
+                      className="w-11 h-14 object-cover rounded-lg border border-[#E2E8F0] shrink-0"
+                    />
+
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <p className="text-xs sm:text-sm font-bold text-[#1E2557] truncate">
+                        {item.title}
+                      </p>
+                      <p className="text-[11px] text-[#5A5F76] truncate">
+                        {item.classLabel} · {item.pages}p
+                      </p>
+                      <p className="text-xs font-extrabold text-[#2540C8] tabular-nums">
+                        ৳{item.price}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="rounded-2xl bg-[#F4F5FA] border border-[#E5E8F5] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <p className="text-xs font-bold text-[#1E2557] tabular-nums">
+                  {selectedCustomProducts.length < 2
+                    ? t(
+                        `বান্ডিল তৈরি করতে আরও অন্তত ${2 - selectedCustomProducts.length}টি নোট নির্বাচন করুন`,
+                        `Select at least ${2 - selectedCustomProducts.length} more note(s) to unlock bundle discount`,
+                      )
+                    : t(
+                        `${selectedCustomProducts.length}টি নোট নির্বাচিত · ${customBundlePricing.discountPercent}% বান্ডিল ছাড় প্রযোজ্য`,
+                        `${selectedCustomProducts.length} notes selected · ${customBundlePricing.discountPercent}% bundle discount applied`,
+                      )}
+                </p>
+                <div className="flex flex-wrap items-baseline gap-3 tabular-nums">
+                  <span className="font-display text-2xl font-extrabold text-[#2540C8]">
+                    ৳{customBundlePricing.bundlePrice}
+                  </span>
+                  {customBundlePricing.savingsAmount > 0 && (
+                    <>
+                      <span className="text-sm text-[#5A5F76] line-through">
+                        ৳{customBundlePricing.individualSum}
+                      </span>
+                      <span className="text-xs font-bold text-[#C02080]">
+                        {t(
+                          `অতিরিক্ত সাশ্রয় ৳${customBundlePricing.savingsAmount}`,
+                          `Extra savings ৳${customBundlePricing.savingsAmount}`,
+                        )}
+                      </span>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                disabled={selectedCustomProducts.length < 2}
+                onClick={() => onOpenCustomBundle(selectedCustomProducts)}
+                className="px-6 py-3 rounded-xl bg-[#C02080] hover:bg-[#9E1667] disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Zap className="w-4 h-4" />
+                <span>
+                  {t(
+                    'কাস্টম বান্ডিল প্রিভিউ ও কিনুন',
+                    'Preview & Buy Custom Bundle',
+                  )}
+                </span>
+              </button>
+            </div>
+          </div>
         </section>
 
         {/* 5. Premium Membership Banner */}

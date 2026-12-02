@@ -35,6 +35,7 @@ export const MAIN_MENU_STRUCTURE: TopMenuItem[] = [
     label: 'Ebooks',
     page: 'ebooks',
     items: [
+      { label: 'Notes Bundles & Combo Packs', page: 'ebooks', category: 'all', search: 'bundles' },
       { label: 'Primary & Secondary Ebooks', page: 'ebooks', category: 'school' },
       { label: 'SSC & HSC Preparation', page: 'ebooks', category: 'college' },
       { label: 'University Admission', page: 'ebooks', category: 'university' },

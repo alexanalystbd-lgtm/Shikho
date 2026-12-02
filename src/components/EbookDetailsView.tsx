@@ -14,8 +14,16 @@ import {
   Star,
   User,
   Zap,
+  Layers,
 } from 'lucide-react';
-import { PageId, PRODUCTS, ProductItem } from '../data/exposeData';
+import {
+  getBundleProducts,
+  NOTE_BUNDLES,
+  NoteBundleItem,
+  PageId,
+  PRODUCTS,
+  ProductItem,
+} from '../data/exposeData';
 import { useLanguage } from '../i18n/LanguageContext';
 
 interface EbookDetailsViewProps {
@@ -25,6 +33,7 @@ interface EbookDetailsViewProps {
   onNavigate: (page: PageId) => void;
   onBuyNow: (product: ProductItem) => void;
   onOpenProduct: (product: ProductItem) => void;
+  onOpenBundle?: (bundle: NoteBundleItem) => void;
 }
 
 export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
@@ -34,8 +43,9 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
   onNavigate,
   onBuyNow,
   onOpenProduct,
+  onOpenBundle,
 }) => {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const [coverFailed, setCoverFailed] = useState(false);
   const [wishlisted, setWishlisted] = useState(false);
   const [activePageIndex, setActivePageIndex] = useState(0);
@@ -70,6 +80,12 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
     ).sort((a, b) => a.popularityRank - b.popularityRank);
     return [...sameCategory, ...others].slice(0, 4);
   }, [product]);
+
+  const containingBundle = useMemo(
+    () =>
+      NOTE_BUNDLES.find((b) => b.includedProductIds.includes(product.id)) ?? null,
+    [product.id],
+  );
 
   return (
     <div className="bg-[#F8FAFC] overflow-x-hidden">
@@ -485,6 +501,76 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
             </div>
           </section>
         )}
+
+        {/* Matching Bundle Upsell */}
+        {containingBundle && onOpenBundle && (() => {
+          const items = getBundleProducts(containingBundle);
+          const savings = Math.max(
+            0,
+            containingBundle.originalTotalPrice - containingBundle.bundlePrice,
+          );
+          return (
+            <section className="rounded-3xl bg-gradient-to-r from-[#EBF4FD] via-[#F5F9FE] to-[#FDF2F8] border border-[#DCEBFA] p-5 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5">
+              <div className="flex items-center gap-4 min-w-0">
+                <div className="flex items-center -space-x-3 shrink-0">
+                  {items.slice(0, 3).map((p) => (
+                    <img
+                      key={p.id}
+                      src={p.image}
+                      alt={p.title}
+                      referrerPolicy="no-referrer"
+                      className="w-12 h-16 object-cover rounded-lg border-2 border-white shadow-sm"
+                    />
+                  ))}
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <p className="inline-flex items-center gap-1.5 text-xs font-bold text-[#C02080]">
+                    <Layers className="w-3.5 h-3.5" />
+                    <span>
+                      {t(
+                        'বান্ডিল অফার · একসাথে নিলে আরও সাশ্রয়',
+                        'Bundle & Save · Available in Combo Pack',
+                      )}
+                    </span>
+                  </p>
+                  <h2 className="font-display text-base sm:text-lg font-extrabold text-[#1E2557]">
+                    {lang === 'BN' ? containingBundle.titleBn : containingBundle.titleEn}
+                  </h2>
+                  <p className="text-xs text-[#4B526E] truncate">
+                    {lang === 'BN'
+                      ? containingBundle.subtitleBn
+                      : containingBundle.subtitleEn}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 shrink-0">
+                <div className="tabular-nums">
+                  <div className="flex items-baseline gap-2">
+                    <span className="font-display text-xl font-extrabold text-[#2540C8]">
+                      ৳{containingBundle.bundlePrice}
+                    </span>
+                    <span className="text-xs text-[#5A5F76] line-through">
+                      ৳{containingBundle.originalTotalPrice}
+                    </span>
+                  </div>
+                  <p className="text-[11px] font-bold text-[#C02080]">
+                    {t(`সাশ্রয় ৳${savings}`, `Save ৳${savings}`)}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => onOpenBundle(containingBundle)}
+                  className="px-5 py-2.5 rounded-xl bg-[#2540C8] hover:bg-[#C02080] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Zap className="w-3.5 h-3.5" />
+                  <span>{t('বান্ডিল প্রিভিউ দেখুন', 'View Bundle Deal')}</span>
+                </button>
+              </div>
+            </section>
+          );
+        })()}
 
         {/* Related Ebooks Section */}
         <section className="space-y-5">

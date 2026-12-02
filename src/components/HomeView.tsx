@@ -19,6 +19,9 @@ import {
 } from 'lucide-react';
 import {
   CATEGORIES,
+  getBundleProducts,
+  NOTE_BUNDLES,
+  NoteBundleItem,
   PRODUCTS,
   HERO_STUDENT_IMAGE,
   CategoryKey,
@@ -38,6 +41,7 @@ interface HomeViewProps {
   onSearchSubmit: (query: string) => void;
   onOpenCircular: (circular: CircularItem) => void;
   onOpenProduct: (product: ProductItem) => void;
+  onOpenBundle: (bundle: NoteBundleItem) => void;
   searchInputRef?: React.RefObject<HTMLInputElement | null>;
 }
 
@@ -56,6 +60,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onSearchSubmit,
   onOpenCircular,
   onOpenProduct,
+  onOpenBundle,
   searchInputRef,
 }) => {
   const { lang, t } = useLanguage();
@@ -103,29 +108,25 @@ export const HomeView: React.FC<HomeViewProps> = ({
   return (
     <main className="bg-[#F8FAFC]">
       {/* Full-Width Single Hero Banner Image with Bilingual Website Text */}
-      <section className="relative w-full overflow-hidden border-b border-[#E2ECF7] bg-[#EBF4FD] min-h-[340px] sm:min-h-[390px] lg:min-h-[430px] flex items-center">
+      <section className="relative w-full overflow-hidden border-b border-[#E2ECF7] bg-gradient-to-b from-[#AED4F4] via-[#D7ECFC] to-[#EEF6FD] lg:bg-[#EBF4FD] lg:min-h-[430px] flex flex-col lg:flex-row lg:items-center">
+        {/* Desktop Full-Bleed Background Image */}
         {!heroImgFailed && (
           <img
             src={HERO_STUDENT_IMAGE}
             alt="Expose educational hero banner"
             referrerPolicy="no-referrer"
             onError={() => setHeroImgFailed(true)}
-            className="absolute inset-0 w-full h-full object-cover object-right-bottom sm:object-center"
+            className="hidden lg:block absolute inset-0 w-full h-full object-cover object-center"
           />
         )}
 
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#EBF4FD]/90 via-[#EBF4FD]/45 to-transparent lg:hidden pointer-events-none"
-        />
-
-        <div className="relative z-10 max-w-[1240px] w-full mx-auto px-4 sm:px-6 pt-10 pb-16 lg:py-14">
-          <div className="max-w-xl space-y-4">
-            <div className="space-y-2">
-              <h1 className="font-display text-3xl sm:text-[44px] font-extrabold text-[#1E2557] tracking-tight leading-[1.12] [text-wrap:balance]">
+        <div className="relative z-10 max-w-[1240px] w-full mx-auto px-4 sm:px-6 pt-9 pb-4 lg:py-14">
+          <div className="max-w-xl mx-auto lg:mx-0 text-center lg:text-left space-y-4">
+            <div className="space-y-2.5">
+              <h1 className="font-display text-[28px] sm:text-[38px] lg:text-[44px] font-semibold text-[#233488] tracking-normal leading-[1.26] [text-wrap:balance]">
                 {t('স্কুল থেকে ক্যারিয়ার', 'From School to Career')}
               </h1>
-              <p className="text-base sm:text-xl font-bold text-[#C02080] max-w-lg">
+              <p className="font-display text-[19px] sm:text-[22px] lg:text-[24px] font-semibold text-[#C02080] leading-[1.35] max-w-md mx-auto lg:mx-0">
                 {t(
                   'সেরা হ্যান্ডনোট ও পিডিএফ সংগ্রহ করুন এবং আপডেট থাকুন',
                   'Collect Handnotes & PDFs with top resources and updates',
@@ -133,21 +134,21 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3 pt-2 max-w-md mx-auto lg:max-w-none lg:mx-0">
               <button
                 type="button"
                 onClick={() => onNavigate('ebooks')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#C02080] hover:bg-[#9E1667] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#C02080] hover:bg-[#9E1667] text-white text-sm font-medium shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <BookOpen className="w-4 h-4" />
                 <span>{t('ই-বুক দেখুন', 'Explore Ebooks')}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-4 h-4" />
               </button>
 
               <button
                 type="button"
                 onClick={() => onNavigate('jobs')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white hover:bg-[#C02080] text-[#C02080] hover:text-white border border-[#C02080] hover:border-[#C02080] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-white hover:bg-[#C02080] text-[#C02080] hover:text-white border border-[#C02080]/45 hover:border-[#C02080] text-sm font-medium shadow-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Briefcase className="w-4 h-4" />
                 <span>{t('সর্বশেষ চাকরির বিজ্ঞপ্তি', 'Latest Job Circular')}</span>
@@ -155,6 +156,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Mobile/Tablet Student Visual Below Buttons (No Text Overlap) */}
+        {!heroImgFailed && (
+          <div className="lg:hidden relative w-full h-[245px] sm:h-[290px] overflow-hidden mt-1">
+            <img
+              src={HERO_STUDENT_IMAGE}
+              alt="Expose educational hero student"
+              referrerPolicy="no-referrer"
+              onError={() => setHeroImgFailed(true)}
+              className="w-full h-full object-cover object-[78%_28%]"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-[#E5F2FC] to-transparent pointer-events-none"
+            />
+          </div>
+        )}
       </section>
 
       {/* Floating Search Bar */}
@@ -327,6 +345,112 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       <span>{t('এখনই কিনুন', 'Buy Now')}</span>
                     </button>
                   </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Section 2B: Notes Bundles & Combo Packs */}
+      <section className="max-w-[1240px] mx-auto px-4 sm:px-6 py-4">
+        <div className="flex items-center justify-between gap-4 mb-5">
+          <div className="flex items-center gap-2.5">
+            <Layers className="w-5 h-5 text-[#C02080]" />
+            <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#233488]">
+              {t('সাশ্রয়ী নোটস বান্ডিল ও কম্বো অফার', 'Curated Notes Bundles & Combo Packs')}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => onSearchSubmit('bundles')}
+            className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-[#2540C8] hover:text-[#C02080] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+          >
+            <span>{t('সব বান্ডিল দেখুন', 'All Bundles')}</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {NOTE_BUNDLES.slice(0, 2).map((bundle) => {
+            const items = getBundleProducts(bundle);
+            const totalPages = items.reduce((s, p) => s + p.pages, 0);
+            const savingsAmt = Math.max(0, bundle.originalTotalPrice - bundle.bundlePrice);
+            const discountPct = Math.round(
+              (savingsAmt / bundle.originalTotalPrice) * 100,
+            );
+
+            return (
+              <article
+                key={bundle.id}
+                className="bg-white rounded-2xl border border-[#DCE4F0] hover:border-[#C02080]/45 shadow-xs hover:shadow-md transition-all p-5 flex flex-col justify-between gap-4"
+              >
+                <div className="flex items-start gap-4">
+                  <button
+                    type="button"
+                    onClick={() => onOpenBundle(bundle)}
+                    className="flex items-center -space-x-3 shrink-0 cursor-pointer"
+                    aria-label={lang === 'BN' ? bundle.titleBn : bundle.titleEn}
+                  >
+                    {items.slice(0, 3).map((p) => (
+                      <img
+                        key={p.id}
+                        src={p.image}
+                        alt={p.title}
+                        referrerPolicy="no-referrer"
+                        className="w-14 h-20 object-cover rounded-lg border-2 border-white shadow-sm"
+                      />
+                    ))}
+                  </button>
+
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold">
+                      <span className="text-[#2540C8]">
+                        {lang === 'BN' ? bundle.levelLabelBn : bundle.levelLabelEn} ·{' '}
+                        {items.length} {t('টি নোট', 'Notes')} · {totalPages}p
+                      </span>
+                      <span className="text-[#C02080] tabular-nums">
+                        {t(`-${discountPct}% সাশ্রয়`, `-${discountPct}% OFF`)}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => onOpenBundle(bundle)}
+                      className="text-left block cursor-pointer"
+                    >
+                      <h3 className="font-display text-sm sm:text-base font-extrabold text-[#1E2557] hover:text-[#C02080] transition-colors leading-snug">
+                        {lang === 'BN' ? bundle.titleBn : bundle.titleEn}
+                      </h3>
+                    </button>
+
+                    <p className="text-xs text-[#5A5F76] line-clamp-2">
+                      {lang === 'BN' ? bundle.subtitleBn : bundle.subtitleEn}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-[#ECEEF6] flex items-center justify-between gap-3">
+                  <div className="flex items-baseline gap-2 tabular-nums">
+                    <span className="text-lg font-extrabold text-[#2540C8]">
+                      ৳{bundle.bundlePrice}
+                    </span>
+                    <span className="text-xs text-[#5A5F76] line-through">
+                      ৳{bundle.originalTotalPrice}
+                    </span>
+                    <span className="text-[11px] font-bold text-[#C02080]">
+                      {t(`বাঁচান ৳${savingsAmt}`, `Save ৳${savingsAmt}`)}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => onOpenBundle(bundle)}
+                    className="px-4 py-2 rounded-lg bg-[#2540C8] hover:bg-[#C02080] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <Zap className="w-3.5 h-3.5 shrink-0" />
+                    <span>{t('প্রিভিউ ও কিনুন', 'Preview & Buy')}</span>
+                  </button>
                 </div>
               </article>
             );

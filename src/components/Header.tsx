@@ -49,7 +49,12 @@ export const Header: React.FC<HeaderProps> = ({
 
   const isTopActive = (item: TopMenuItem) => {
     if (item.id === 'home' && currentPage === 'home') return true;
-    if (item.id === 'ebooks' && (currentPage === 'ebooks' || currentPage === 'ebook-details')) {
+    if (
+      item.id === 'ebooks' &&
+      (currentPage === 'ebooks' ||
+        currentPage === 'ebook-details' ||
+        currentPage === 'bundle-details')
+    ) {
       return true;
     }
     if (item.id === 'academic' && currentPage === 'academic') return true;

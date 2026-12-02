@@ -2,6 +2,7 @@ export type PageId =
   | 'home'
   | 'ebooks'
   | 'ebook-details'
+  | 'bundle-details'
   | 'academic'
   | 'admission'
   | 'jobs'
@@ -56,6 +57,39 @@ export interface ProductItem {
   rating: number;
   reviewCount: number;
   popularityRank: number;
+}
+
+export interface NoteBundleItem {
+  id: string;
+  titleBn: string;
+  titleEn: string;
+  subtitleBn: string;
+  subtitleEn: string;
+  category: Exclude<CategoryKey, 'all'>;
+  levelLabelBn: string;
+  levelLabelEn: string;
+  author: string;
+  bundlePrice: number;
+  originalTotalPrice: number;
+  includedProductIds: string[];
+  bonusNotesBn: string[];
+  bonusNotesEn: string[];
+  descriptionBn: string;
+  descriptionEn: string;
+  rating: number;
+  reviewCount: number;
+  popular?: boolean;
+}
+
+export interface CheckoutBundle {
+  id: string;
+  title: string;
+  subtitle: string;
+  products: ProductItem[];
+  bundlePrice: number;
+  originalTotalPrice: number;
+  bonusItems?: string[];
+  isCustom?: boolean;
 }
 
 export interface CircularItem {
@@ -680,6 +714,168 @@ export const PRODUCTS: ProductItem[] = [
     popularityRank: 5,
   },
 ];
+
+export const NOTE_BUNDLES: NoteBundleItem[] = [
+  {
+    id: 'bundle-hsc-science',
+    titleBn: 'এইচএসসি বিজ্ঞান ও গ্রামার মেগা বান্ডিল',
+    titleEn: 'HSC Science & Grammar Complete Notes Bundle',
+    subtitleBn: 'পদার্থবিজ্ঞান মাস্টার + ইংরেজি গ্রামার + ঢাবি ক-ইউনিট পিডিএফ',
+    subtitleEn: 'HSC Physics Master + English Grammar + DU Ka-Unit Prep PDF',
+    category: 'college',
+    levelLabelBn: 'কলেজ ও এইচএসসি',
+    levelLabelEn: 'Class 11–12 (HSC)',
+    author: 'Expose Academic Team',
+    bundlePrice: 289,
+    originalTotalPrice: 568,
+    includedProductIds: [
+      'hsc-physics-master',
+      'english-grammar-handbook',
+      'du-ka-unit-handnote',
+    ],
+    bonusNotesBn: [
+      'বোনাস: এইচএসসি ২০২৬ পদার্থ ও রসায়ন সূত্র পকেট শিট',
+      'বোনাস: বোর্ড সৃজনশীল (CQ) ফাইনাল সাজেশন পিডিএফ',
+    ],
+    bonusNotesEn: [
+      'Bonus: HSC 2026 Physics & Chemistry Formula Pocket Sheet',
+      'Bonus: All-Board Creative Question (CQ) Final Suggestion PDF',
+    ],
+    descriptionBn:
+      'একাদশ-দ্বাদশ শ্রেণির বোর্ড পরীক্ষা এবং বিশ্ববিদ্যালয় ভর্তি প্রস্তুতি একসাথে সম্পন্ন করার জন্য ৩টি পূর্ণাঙ্গ হ্যান্ডনোট ও ই-বুকের বিশেষ বান্ডিল।',
+    descriptionEn:
+      'All-in-one study bundle combining HSC Physics 1st & 2nd paper notes, complete English Grammar mastery, and University Admission concept hacks.',
+    rating: 4.9,
+    reviewCount: 164,
+    popular: true,
+  },
+  {
+    id: 'bundle-ssc-complete',
+    titleBn: 'মাধ্যমিক ও এসএসসি অল-সাবজেক্ট নোটস বান্ডিল',
+    titleEn: 'Secondary & SSC All-in-One Notes Bundle',
+    subtitleBn: 'এসএসসি গণিত হ্যান্ডনোট + ইংরেজি গ্রামার + ক্লাস ৮ বিজ্ঞান নোট',
+    subtitleEn: 'SSC Math Complete + English Grammar + Class 8 Science Notes',
+    category: 'school',
+    levelLabelBn: 'মাধ্যমিক (৬ষ্ঠ–১০ম ও এসএসসি)',
+    levelLabelEn: 'Secondary (Class 6–10 & SSC)',
+    author: 'Rafiqul Islam & Expose Junior Faculty',
+    bundlePrice: 179,
+    originalTotalPrice: 388,
+    includedProductIds: [
+      'ssc-math-complete',
+      'english-grammar-handbook',
+      'class-8-science-handnote',
+    ],
+    bonusNotesBn: [
+      'বোনাস: জ্যামিতি উপপাদ্য ও সম্পাদ্য শর্টকাট ফ্ল্যাশশিট',
+      'বোনাস: এসএসসি সাধারণ ও উচ্চতর গণিত ফাইনাল মডেল টেস্ট প্যাক',
+    ],
+    bonusNotesEn: [
+      'Bonus: Geometry Theorems & Constructions Flash Sheet',
+      'Bonus: SSC General & Higher Math Final Model Test Pack',
+    ],
+    descriptionBn:
+      'মাধ্যমিক ও এসএসসি পরীক্ষার্থীদের গণিত, ইংরেজি গ্রামার এবং বিজ্ঞান ভীতি দূর করতে হাতে লেখা পরিচ্ছন্ন হ্যান্ডনোটের সাশ্রয়ী কম্বো বান্ডিল।',
+    descriptionEn:
+      'Affordable secondary school & SSC bundle featuring step-by-step handwritten math proofs, science diagrams, and essential English grammar.',
+    rating: 4.8,
+    reviewCount: 142,
+    popular: true,
+  },
+  {
+    id: 'bundle-university-admission',
+    titleBn: 'বিশ্ববিদ্যালয় ভর্তি প্রস্তুতি সুপার বান্ডিল',
+    titleEn: 'University Admission Mega Prep Bundle',
+    subtitleBn: 'ঢাবি ক-ইউনিট পিডিএফ + এইচএসসি পদার্থবিজ্ঞান + ইংরেজি গ্রামার',
+    subtitleEn: 'DU Ka-Unit Physics & Chemistry + HSC Physics + English Grammar',
+    category: 'university',
+    levelLabelBn: 'বিশ্ববিদ্যালয় ভর্তি',
+    levelLabelEn: 'University Admission (DU / GST)',
+    author: 'DU Scholars Panel',
+    bundlePrice: 279,
+    originalTotalPrice: 568,
+    includedProductIds: [
+      'du-ka-unit-handnote',
+      'hsc-physics-master',
+      'english-grammar-handbook',
+    ],
+    bonusNotesBn: [
+      'বোনাস: ক্যালকুলেটর ছাড়া দ্রুত অঙ্ক সমাধানের শর্টকাট হ্যান্ডবুক',
+      'বোনাস: ঢাবি, রাবি, জাবি ও GST বিগত ১০ বছরের প্রশ্ন সমাধান',
+    ],
+    bonusNotesEn: [
+      'Bonus: Calculator-Free Rapid Math Calculation Handbook',
+      'Bonus: DU, RU, JU & GST 10-Year Solved Question Archive',
+    ],
+    descriptionBn:
+      'ঢাকা বিশ্ববিদ্যালয় ও গুচ্ছ ভর্তি পরীক্ষার MCQ এবং লিখিত অংশের জন্য শর্টকাট টেকনিক, জৈব রসায়ন মাইন্ড ম্যাপ ও ইংরেজি গ্রামার বান্ডিল।',
+    descriptionEn:
+      'Tailored for Dhaka University & GST Cluster admission aspirants with written exam templates, organic reaction maps, and English error correction.',
+    rating: 4.9,
+    reviewCount: 189,
+    popular: true,
+  },
+  {
+    id: 'bundle-bcs-job-combo',
+    titleBn: 'বিসিএস ও সরকারি চাকরি কমপ্লিট নোটস বান্ডিল',
+    titleEn: 'BCS & Govt Job Complete Notes Bundle',
+    subtitleBn: 'বিসিএস প্রিলি ডাইজেস্ট + ইংরেজি গ্রামার ও ভোকাবুলারি হ্যান্ডবুক',
+    subtitleEn: 'BCS Preparation Guide + English Grammar & Vocabulary Handbook',
+    category: 'job-prep',
+    levelLabelBn: 'চাকরি ও বিসিএস প্রস্তুতি',
+    levelLabelEn: 'BCS, Bank & Govt Jobs',
+    author: 'Career & Cadre Cell',
+    bundlePrice: 209,
+    originalTotalPrice: 428,
+    includedProductIds: [
+      'bcs-preparation-guide',
+      'english-grammar-handbook',
+    ],
+    bonusNotesBn: [
+      'বোনাস: সাম্প্রতিক সাধারণ জ্ঞান ও বাজেট হাইলাইটস ডাইজেস্ট',
+      'বোনাস: ব্যাংক ও পিএসসি মানসিক দক্ষতা শর্টকাট নোট',
+    ],
+    bonusNotesEn: [
+      'Bonus: Monthly Current Affairs & National Budget Digest',
+      'Bonus: Bank & BPSC Mental Ability Shortcut Notes',
+    ],
+    descriptionBn:
+      'বিসিএস প্রিলিমিনারি, প্রাইমারি শিক্ষক নিয়োগ এবং ব্যাংক জব প্রস্তুতির সম্পূর্ণ ডাইজেস্ট ও ইংরেজি গ্রামারের সাশ্রয়ী কম্বো প্যাকেজ।',
+    descriptionEn:
+      'Comprehensive career bundle pairing the 412-page BCS Preliminary Digest with the complete English Grammar & Admission/Job Drill Handbook.',
+    rating: 4.9,
+    reviewCount: 215,
+    popular: true,
+  },
+];
+
+export function getBundleProducts(bundle: NoteBundleItem): ProductItem[] {
+  return bundle.includedProductIds
+    .map((id) => PRODUCTS.find((p) => p.id === id))
+    .filter((item): item is ProductItem => Boolean(item));
+}
+
+export function computeCustomBundlePricing(selectedProducts: ProductItem[]): {
+  individualSum: number;
+  originalSum: number;
+  discountPercent: number;
+  bundlePrice: number;
+  savingsAmount: number;
+} {
+  const individualSum = selectedProducts.reduce((sum, p) => sum + p.price, 0);
+  const originalSum = selectedProducts.reduce((sum, p) => sum + p.originalPrice, 0);
+  const discountPercent =
+    selectedProducts.length >= 3 ? 25 : selectedProducts.length === 2 ? 15 : 0;
+  const bundlePrice = Math.round(individualSum * (1 - discountPercent / 100));
+  const savingsAmount = Math.max(0, individualSum - bundlePrice);
+  return {
+    individualSum,
+    originalSum,
+    discountPercent,
+    bundlePrice,
+    savingsAmount,
+  };
+}
 
 export const INITIAL_CIRCULARS: CircularItem[] = [
   {

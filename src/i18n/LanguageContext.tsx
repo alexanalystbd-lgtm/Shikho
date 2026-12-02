@@ -59,6 +59,7 @@ export const MENU_LABEL_BN: Record<string, string> = {
   'Model Test': 'মডেল টেস্ট',
   'Free Resources': 'ফ্রি রিসোর্স',
   'Academic Ebooks': 'একাডেমিক ই-বুক',
+  'Notes Bundles & Combo Packs': 'নোটস বান্ডিল ও কম্বো',
   'Primary & Secondary Ebooks': 'প্রাথমিক ও মাধ্যমিক ই-বুক',
   'SSC & HSC Preparation': 'এসএসসি ও এইচএসসি প্রস্তুতি',
   'University Admission': 'বিশ্ববিদ্যালয় ভর্তি',

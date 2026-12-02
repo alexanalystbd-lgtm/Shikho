@@ -14,6 +14,9 @@ import {
   Zap,
 } from 'lucide-react';
 import {
+  getBundleProducts,
+  NOTE_BUNDLES,
+  NoteBundleItem,
   PageId,
   PRODUCTS,
   ProductItem,
@@ -43,6 +46,7 @@ export type AcademicStreamId = 'all' | 'science' | 'humanities' | 'business';
 interface AcademicViewProps {
   initialSelection?: string;
   onOpenProduct: (product: ProductItem) => void;
+  onOpenBundle: (bundle: NoteBundleItem) => void;
   onNavigate: (page: PageId) => void;
 }
 
@@ -101,6 +105,7 @@ function parseInitialSelection(raw?: string): {
 export const AcademicView: React.FC<AcademicViewProps> = ({
   initialSelection,
   onOpenProduct,
+  onOpenBundle,
   onNavigate,
 }) => {
   const { lang, t } = useLanguage();
@@ -409,6 +414,12 @@ export const AcademicView: React.FC<AcademicViewProps> = ({
 
     return matched.slice(0, 4);
   }, [activeClassInfo.level, selectedClass]);
+
+  const matchingAcademicBundle = useMemo(() => {
+    const targetId =
+      activeClassInfo.level === 'higher' ? 'bundle-hsc-science' : 'bundle-ssc-complete';
+    return NOTE_BUNDLES.find((b) => b.id === targetId) ?? NOTE_BUNDLES[0];
+  }, [activeClassInfo.level]);
 
   return (
     <div className="bg-[#F8FAFC] overflow-x-hidden">
@@ -748,6 +759,73 @@ export const AcademicView: React.FC<AcademicViewProps> = ({
               );
             })}
           </div>
+
+          {(() => {
+            const bundleItems = getBundleProducts(matchingAcademicBundle);
+            const totalPages = bundleItems.reduce((s, p) => s + p.pages, 0);
+            const savings = Math.max(
+              0,
+              matchingAcademicBundle.originalTotalPrice - matchingAcademicBundle.bundlePrice,
+            );
+            return (
+              <div className="rounded-2xl bg-white border border-[#DCE4F0] p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5 shadow-xs">
+                <div className="flex items-center gap-4 min-w-0">
+                  <div className="flex items-center -space-x-3 shrink-0">
+                    {bundleItems.slice(0, 3).map((p) => (
+                      <img
+                        key={p.id}
+                        src={p.image}
+                        alt={p.title}
+                        referrerPolicy="no-referrer"
+                        className="w-12 h-16 object-cover rounded-lg border-2 border-white shadow-sm"
+                      />
+                    ))}
+                  </div>
+                  <div className="min-w-0 space-y-1">
+                    <p className="text-[11px] font-bold text-[#C02080] tabular-nums">
+                      {t('কম্বো বান্ডিল অফার', 'Academic Notes Bundle')} · {bundleItems.length}{' '}
+                      {t('টি নোট', 'Notes')} · {totalPages} {t('পৃষ্ঠা', 'Pages')}
+                    </p>
+                    <h3 className="font-display text-base sm:text-lg font-extrabold text-[#1E2557]">
+                      {lang === 'BN'
+                        ? matchingAcademicBundle.titleBn
+                        : matchingAcademicBundle.titleEn}
+                    </h3>
+                    <p className="text-xs text-[#5A5F76] truncate">
+                      {lang === 'BN'
+                        ? matchingAcademicBundle.subtitleBn
+                        : matchingAcademicBundle.subtitleEn}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-4 shrink-0">
+                  <div className="tabular-nums">
+                    <div className="flex items-baseline gap-2">
+                      <span className="font-display text-xl font-extrabold text-[#2540C8]">
+                        ৳{matchingAcademicBundle.bundlePrice}
+                      </span>
+                      <span className="text-xs text-[#5A5F76] line-through">
+                        ৳{matchingAcademicBundle.originalTotalPrice}
+                      </span>
+                    </div>
+                    <p className="text-[11px] font-bold text-[#C02080]">
+                      {t(`সাশ্রয় ৳${savings}`, `Save ৳${savings}`)}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => onOpenBundle(matchingAcademicBundle)}
+                    className="px-5 py-2.5 rounded-xl bg-[#2540C8] hover:bg-[#C02080] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <Zap className="w-3.5 h-3.5" />
+                    <span>{t('বান্ডিল প্রিভিউ ও কিনুন', 'Preview & Buy Bundle')}</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
         </section>
 
         {/* 4. Warm Cream SSC & HSC Resource Strip */}
