@@ -19,6 +19,7 @@ import {
   getCircularStatus,
 } from '../data/exposeData';
 import { useLanguage } from '../i18n/LanguageContext';
+import { EbookCover } from './EbookCover';
 
 interface ProductModalProps {
   product: ProductItem | null;
@@ -53,12 +54,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
         <div className="p-6 overflow-y-auto grid grid-cols-1 sm:grid-cols-12 gap-6">
           <div className="sm:col-span-5 bg-[#F4F5FA] rounded-xl p-4 flex items-center justify-center">
-            <img
-              src={product.image}
-              alt={product.title}
-              referrerPolicy="no-referrer"
-              className="max-h-64 w-auto object-contain rounded-md shadow-sm"
-            />
+            <div className="w-44 sm:w-48 aspect-[3/4] rounded-xl overflow-hidden shadow-md">
+              <EbookCover product={product} />
+            </div>
           </div>
 
           <div className="sm:col-span-7 space-y-4">
@@ -118,7 +116,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               >
                 <Zap className="w-4 h-4" />
                 <span>
-                  {t(`এখনই কিনুন — ৳${product.price}`, `Buy Now — ৳${product.price}`)}
+                  {t(`অর্ডার করুন — ৳${product.price}`, `Order Now — ৳${product.price}`)}
                 </span>
               </button>
             </div>

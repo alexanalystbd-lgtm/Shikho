@@ -18,17 +18,15 @@ import {
 } from 'lucide-react';
 import {
   CircularItem,
-  getBundleProducts,
   getCircularSourceHost,
   getCircularStatus,
-  NOTE_BUNDLES,
-  NoteBundleItem,
   PageId,
   PRODUCTS,
   ProductItem,
   sortCircularsByRecency,
 } from '../data/exposeData';
 import { useLanguage } from '../i18n/LanguageContext';
+import { EbookCover } from './EbookCover';
 
 export type AdmissionTrackId =
   | 'all'
@@ -40,7 +38,6 @@ interface AdmissionViewProps {
   circulars: CircularItem[];
   initialFocus?: string;
   onOpenProduct: (product: ProductItem) => void;
-  onOpenBundle: (bundle: NoteBundleItem) => void;
   onOpenCircular: (circular: CircularItem) => void;
   onNavigate: (page: PageId) => void;
 }
@@ -144,7 +141,6 @@ export const AdmissionView: React.FC<AdmissionViewProps> = ({
   circulars,
   initialFocus,
   onOpenProduct,
-  onOpenBundle,
   onOpenCircular,
   onNavigate,
 }) => {
@@ -530,14 +526,9 @@ export const AdmissionView: React.FC<AdmissionViewProps> = ({
                         -{discountPct}%
                       </span>
                     )}
-                    <img
-                      src={product.image}
-                      alt={`${product.title} — ${product.type} cover`}
-                      referrerPolicy="no-referrer"
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-150"
-                    />
+                    <div className="w-full h-full group-hover:scale-[1.03] transition-transform duration-150">
+                      <EbookCover product={product} />
+                    </div>
                   </button>
                   <div className="pt-3.5 flex-1 flex flex-col gap-2">
                     <p className="text-[11px] font-semibold text-[#C02080] truncate">
@@ -578,78 +569,6 @@ export const AdmissionView: React.FC<AdmissionViewProps> = ({
               );
             })}
           </div>
-
-          {(() => {
-            const admissionBundle =
-              NOTE_BUNDLES.find((b) =>
-                activeTrack === 'school'
-                  ? b.id === 'bundle-ssc-complete'
-                  : b.id === 'bundle-university-admission',
-              ) ?? NOTE_BUNDLES[2];
-            const bundleItems = getBundleProducts(admissionBundle);
-            const totalPages = bundleItems.reduce((s, p) => s + p.pages, 0);
-            const savings = Math.max(
-              0,
-              admissionBundle.originalTotalPrice - admissionBundle.bundlePrice,
-            );
-            return (
-              <div className="rounded-2xl bg-white border border-[#DCE4F0] p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5 shadow-xs">
-                <div className="flex items-center gap-4 min-w-0">
-                  <div className="flex items-center -space-x-3 shrink-0">
-                    {bundleItems.slice(0, 3).map((p) => (
-                      <img
-                        key={p.id}
-                        src={p.image}
-                        alt={p.title}
-                        referrerPolicy="no-referrer"
-                        className="w-12 h-16 object-cover rounded-lg border-2 border-white shadow-sm"
-                      />
-                    ))}
-                  </div>
-                  <div className="min-w-0 space-y-1">
-                    <p className="text-[11px] font-bold text-[#C02080] tabular-nums">
-                      {t('এডমিশন মেগা বান্ডিল', 'Admission Combo Bundle')} ·{' '}
-                      {bundleItems.length} {t('টি নোট', 'Notes')} · {totalPages}{' '}
-                      {t('পৃষ্ঠা', 'Pages')}
-                    </p>
-                    <h3 className="font-display text-base sm:text-lg font-extrabold text-[#1E2557]">
-                      {lang === 'BN' ? admissionBundle.titleBn : admissionBundle.titleEn}
-                    </h3>
-                    <p className="text-xs text-[#5A5F76] truncate">
-                      {lang === 'BN'
-                        ? admissionBundle.subtitleBn
-                        : admissionBundle.subtitleEn}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-4 shrink-0">
-                  <div className="tabular-nums">
-                    <div className="flex items-baseline gap-2">
-                      <span className="font-display text-xl font-extrabold text-[#2540C8]">
-                        ৳{admissionBundle.bundlePrice}
-                      </span>
-                      <span className="text-xs text-[#5A5F76] line-through">
-                        ৳{admissionBundle.originalTotalPrice}
-                      </span>
-                    </div>
-                    <p className="text-[11px] font-bold text-[#C02080]">
-                      {t(`সাশ্রয় ৳${savings}`, `Save ৳${savings}`)}
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => onOpenBundle(admissionBundle)}
-                    className="px-5 py-2.5 rounded-xl bg-[#2540C8] hover:bg-[#C02080] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    <Zap className="w-3.5 h-3.5" />
-                    <span>{t('বান্ডিল প্রিভিউ ও কিনুন', 'Preview & Buy Bundle')}</span>
-                  </button>
-                </div>
-              </div>
-            );
-          })()}
         </section>
 
         {/* 5. Admission Guidelines & GPA Eligibility Matrix */}

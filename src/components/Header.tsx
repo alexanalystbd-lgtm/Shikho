@@ -53,7 +53,7 @@ export const Header: React.FC<HeaderProps> = ({
       item.id === 'ebooks' &&
       (currentPage === 'ebooks' ||
         currentPage === 'ebook-details' ||
-        currentPage === 'bundle-details')
+        currentPage === 'checkout')
     ) {
       return true;
     }

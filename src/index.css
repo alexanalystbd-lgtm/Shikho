@@ -31,7 +31,7 @@
   button,
   select,
   textarea {
-    font-family: "Hind Siliguri", "Noto Sans Bengali", "DM Sans", sans-serif;
+    font-family: "Noto Sans Bengali", "Hind Siliguri", "DM Sans", sans-serif;
   }
 
   h1,
@@ -40,12 +40,12 @@
   h4,
   .font-display,
   .elementor-heading-title {
-    font-family: "Hind Siliguri", "Noto Sans Bengali", "HK Grotesk", "Hanken Grotesk", sans-serif;
+    font-family: "Noto Sans Bengali", "Hind Siliguri", "HK Grotesk", "Hanken Grotesk", sans-serif;
   }
 
   header,
   nav {
-    font-family: "Hind Siliguri", "Noto Sans Bengali", "DM Sans", sans-serif;
+    font-family: "Noto Sans Bengali", "Hind Siliguri", "DM Sans", sans-serif;
   }
 }
 

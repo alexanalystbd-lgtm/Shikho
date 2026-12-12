@@ -14,26 +14,25 @@ import {
   Star,
   User,
   Zap,
-  Layers,
 } from 'lucide-react';
 import {
-  getBundleProducts,
-  NOTE_BUNDLES,
-  NoteBundleItem,
+  CategoryKey,
   PageId,
   PRODUCTS,
   ProductItem,
 } from '../data/exposeData';
 import { useLanguage } from '../i18n/LanguageContext';
+import { EbookCover } from './EbookCover';
+import type { EbookClassFilterId } from './EbooksView';
 
 interface EbookDetailsViewProps {
   product: ProductItem;
   backPageLabel?: string;
   onBack: () => void;
   onNavigate: (page: PageId) => void;
+  onBrowseCategory?: (category: CategoryKey, classTab?: EbookClassFilterId) => void;
   onBuyNow: (product: ProductItem) => void;
   onOpenProduct: (product: ProductItem) => void;
-  onOpenBundle?: (bundle: NoteBundleItem) => void;
 }
 
 export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
@@ -41,19 +40,17 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
   backPageLabel,
   onBack,
   onNavigate,
+  onBrowseCategory,
   onBuyNow,
   onOpenProduct,
-  onOpenBundle,
 }) => {
   const { lang, t } = useLanguage();
-  const [coverFailed, setCoverFailed] = useState(false);
   const [wishlisted, setWishlisted] = useState(false);
   const [activePageIndex, setActivePageIndex] = useState(0);
   const previewReaderRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     setActivePageIndex(0);
-    setCoverFailed(false);
   }, [product.id]);
 
   const discountPct = Math.max(
@@ -71,21 +68,55 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
     previewReaderRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const relatedProducts = useMemo(() => {
-    const sameCategory = PRODUCTS.filter(
-      (item) => item.id !== product.id && item.category === product.category,
-    );
-    const others = PRODUCTS.filter(
-      (item) => item.id !== product.id && item.category !== product.category,
-    ).sort((a, b) => a.popularityRank - b.popularityRank);
-    return [...sameCategory, ...others].slice(0, 4);
-  }, [product]);
+  const getPrimaryClassKey = (item: ProductItem): EbookClassFilterId | 'multi' => {
+    if (item.id === 'english-grammar-handbook') return 'multi';
+    if (item.category === 'primary') return 'primary';
+    if (item.category === 'college') return 'hsc';
+    if (item.category === 'university') return 'admission';
+    if (item.category === 'job-prep') return 'job-prep';
+    if (
+      item.classTags.includes('ssc') ||
+      item.classTags.includes('class-9') ||
+      item.classTags.includes('class-10')
+    ) {
+      return 'ssc';
+    }
+    return 'secondary';
+  };
 
-  const containingBundle = useMemo(
-    () =>
-      NOTE_BUNDLES.find((b) => b.includedProductIds.includes(product.id)) ?? null,
-    [product.id],
-  );
+  const activeClassTab: EbookClassFilterId = (() => {
+    const key = getPrimaryClassKey(product);
+    return key === 'multi' ? 'all' : key;
+  })();
+
+  const relatedProducts = useMemo(() => {
+    const activeKey = getPrimaryClassKey(product);
+
+    const matched = PRODUCTS.filter((item) => {
+      if (item.id === product.id) return false;
+      const itemKey = getPrimaryClassKey(item);
+      if (activeKey === 'multi') {
+        return item.classTags.some((tag) => product.classTags.includes(tag));
+      }
+      if (itemKey === activeKey) return true;
+      if (itemKey === 'multi') {
+        if (activeKey === 'ssc') return item.classTags.includes('ssc');
+        if (activeKey === 'hsc') return item.classTags.includes('hsc');
+        if (activeKey === 'secondary') return item.classTags.includes('class-8');
+        if (activeKey === 'admission') return item.classTags.includes('admission');
+      }
+      return false;
+    });
+
+    return matched
+      .sort((a, b) => {
+        const aExact = getPrimaryClassKey(a) === activeKey ? 0 : 1;
+        const bExact = getPrimaryClassKey(b) === activeKey ? 0 : 1;
+        if (aExact !== bExact) return aExact - bExact;
+        return a.popularityRank - b.popularityRank;
+      })
+      .slice(0, 4);
+  }, [product]);
 
   return (
     <div className="bg-[#F8FAFC] overflow-x-hidden">
@@ -153,23 +184,7 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
                 </button>
 
                 <div className="w-full max-w-[300px] aspect-[3/4] rounded-xl overflow-hidden shadow-md bg-white flex items-center justify-center">
-                  {coverFailed ? (
-                    <div className="w-full h-full bg-gradient-to-br from-[#EBF4FD] to-[#EAEFF7] flex flex-col items-center justify-center p-6 text-center">
-                      <BookOpen className="w-12 h-12 text-[#233488] mb-3" />
-                      <p className="font-display text-sm font-bold text-[#1E2557]">
-                        {product.title}
-                      </p>
-                    </div>
-                  ) : (
-                    <img
-                      src={product.image}
-                      alt={`${product.title} — ${product.type} cover`}
-                      referrerPolicy="no-referrer"
-                      decoding="async"
-                      onError={() => setCoverFailed(true)}
-                      className="w-full h-full object-cover"
-                    />
-                  )}
+                  <EbookCover product={product} />
                 </div>
               </div>
 
@@ -307,7 +322,7 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
                   className="py-3.5 px-5 rounded-xl bg-[#C02080] hover:bg-[#9E1667] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-sm"
                 >
                   <Zap className="w-4 h-4" />
-                  <span>{t(`এখনই কিনুন — ৳${product.price}`, `Buy Now — ৳${product.price}`)}</span>
+                  <span>{t(`অর্ডার করুন — ৳${product.price}`, `Order Now — ৳${product.price}`)}</span>
                 </button>
               </div>
 
@@ -446,7 +461,7 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
                       className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#C02080] hover:bg-[#9E1667] text-white text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <Zap className="w-4 h-4" />
-                      <span>{t(`এখনই কিনুন — ৳${product.price}`, `Buy Full PDF — ৳${product.price}`)}</span>
+                      <span>{t(`অর্ডার করুন — ৳${product.price}`, `Order Now — ৳${product.price}`)}</span>
                     </button>
                   </div>
                 )}
@@ -493,8 +508,8 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
                 <Zap className="w-4 h-4" />
                 <span>
                   {t(
-                    `সম্পূর্ণ ই-বুক কিনুন — ৳${product.price}`,
-                    `Buy Now (${product.pages} Pages) — ৳${product.price}`,
+                    `সম্পূর্ণ ই-বুক অর্ডার করুন — ৳${product.price}`,
+                    `Order Full Ebook (${product.pages} Pages) — ৳${product.price}`,
                   )}
                 </span>
               </button>
@@ -502,92 +517,38 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
           </section>
         )}
 
-        {/* Matching Bundle Upsell */}
-        {containingBundle && onOpenBundle && (() => {
-          const items = getBundleProducts(containingBundle);
-          const savings = Math.max(
-            0,
-            containingBundle.originalTotalPrice - containingBundle.bundlePrice,
-          );
-          return (
-            <section className="rounded-3xl bg-gradient-to-r from-[#EBF4FD] via-[#F5F9FE] to-[#FDF2F8] border border-[#DCEBFA] p-5 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5">
-              <div className="flex items-center gap-4 min-w-0">
-                <div className="flex items-center -space-x-3 shrink-0">
-                  {items.slice(0, 3).map((p) => (
-                    <img
-                      key={p.id}
-                      src={p.image}
-                      alt={p.title}
-                      referrerPolicy="no-referrer"
-                      className="w-12 h-16 object-cover rounded-lg border-2 border-white shadow-sm"
-                    />
-                  ))}
-                </div>
-                <div className="min-w-0 space-y-1">
-                  <p className="inline-flex items-center gap-1.5 text-xs font-bold text-[#C02080]">
-                    <Layers className="w-3.5 h-3.5" />
-                    <span>
-                      {t(
-                        'বান্ডিল অফার · একসাথে নিলে আরও সাশ্রয়',
-                        'Bundle & Save · Available in Combo Pack',
-                      )}
-                    </span>
-                  </p>
-                  <h2 className="font-display text-base sm:text-lg font-extrabold text-[#1E2557]">
-                    {lang === 'BN' ? containingBundle.titleBn : containingBundle.titleEn}
-                  </h2>
-                  <p className="text-xs text-[#4B526E] truncate">
-                    {lang === 'BN'
-                      ? containingBundle.subtitleBn
-                      : containingBundle.subtitleEn}
-                  </p>
-                </div>
+        {/* Related Same-Class Ebooks & Handnotes Section */}
+        {relatedProducts.length > 0 && (
+          <section className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#1E2557]">
+                  {t(
+                    `${product.classLabel}-এর সম্পর্কিত নোটস ও ই-বুক`,
+                    `Related Notes & Ebooks for ${product.classLabel}`,
+                  )}
+                </h2>
+                <p className="text-xs sm:text-sm text-[#5A5F76] mt-0.5">
+                  {t(
+                    'একই ক্লাসের অন্যান্য সহায়ক ই-বুক ও হ্যান্ডনোট দেখুন',
+                    'More handnotes and study guides curated for this exact class',
+                  )}
+                </p>
               </div>
+              <button
+                type="button"
+                onClick={() =>
+                  onBrowseCategory
+                    ? onBrowseCategory(product.category, activeClassTab)
+                    : onNavigate('ebooks')
+                }
+                className="text-xs sm:text-sm font-bold text-[#2540C8] hover:text-[#C02080] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                {t('এই ক্লাসের সব ই-বুক →', 'View All in Class →')}
+              </button>
+            </div>
 
-              <div className="flex flex-wrap items-center gap-4 shrink-0">
-                <div className="tabular-nums">
-                  <div className="flex items-baseline gap-2">
-                    <span className="font-display text-xl font-extrabold text-[#2540C8]">
-                      ৳{containingBundle.bundlePrice}
-                    </span>
-                    <span className="text-xs text-[#5A5F76] line-through">
-                      ৳{containingBundle.originalTotalPrice}
-                    </span>
-                  </div>
-                  <p className="text-[11px] font-bold text-[#C02080]">
-                    {t(`সাশ্রয় ৳${savings}`, `Save ৳${savings}`)}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => onOpenBundle(containingBundle)}
-                  className="px-5 py-2.5 rounded-xl bg-[#2540C8] hover:bg-[#C02080] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <Zap className="w-3.5 h-3.5" />
-                  <span>{t('বান্ডিল প্রিভিউ দেখুন', 'View Bundle Deal')}</span>
-                </button>
-              </div>
-            </section>
-          );
-        })()}
-
-        {/* Related Ebooks Section */}
-        <section className="space-y-5">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#1E2557]">
-              {t('সম্পর্কিত ই-বুক ও হ্যান্ডনোট', 'Related Ebooks & Handnotes')}
-            </h2>
-            <button
-              type="button"
-              onClick={() => onNavigate('ebooks')}
-              className="text-xs sm:text-sm font-bold text-[#2540C8] hover:text-[#C02080] transition-colors cursor-pointer whitespace-nowrap"
-            >
-              {t('সব ই-বুক দেখুন →', 'View All Ebooks →')}
-            </button>
-          </div>
-
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-5">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-5">
             {relatedProducts.map((rel) => {
               const relDiscount = Math.max(
                 0,
@@ -608,14 +569,9 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
                         -{relDiscount}%
                       </span>
                     )}
-                    <img
-                      src={rel.image}
-                      alt={`${rel.title} — ${rel.type} cover`}
-                      referrerPolicy="no-referrer"
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-cover transition-transform duration-150 hover:scale-[1.03]"
-                    />
+                    <div className="w-full h-full transition-transform duration-150 hover:scale-[1.03]">
+                      <EbookCover product={rel} />
+                    </div>
                   </button>
 
                   <div className="pt-3.5 flex-1 flex flex-col gap-2">
@@ -660,8 +616,9 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
                 </article>
               );
             })}
-          </div>
-        </section>
+            </div>
+          </section>
+        )}
       </main>
     </div>
   );

@@ -2,7 +2,7 @@ export type PageId =
   | 'home'
   | 'ebooks'
   | 'ebook-details'
-  | 'bundle-details'
+  | 'checkout'
   | 'academic'
   | 'admission'
   | 'jobs'
@@ -40,9 +40,11 @@ export interface ProductPreviewPage {
 export interface ProductItem {
   id: string;
   title: string;
-  type: 'Ebook' | 'Handnote' | 'Handbook' | 'PDF Bundle';
+  type: 'Ebook' | 'Handnote' | 'Handbook' | 'PDF Note';
   category: Exclude<CategoryKey, 'all'>;
   classLabel: string;
+  classTags: string[];
+  subjects: string[];
   price: number;
   originalPrice: number;
   pages: number;
@@ -57,39 +59,6 @@ export interface ProductItem {
   rating: number;
   reviewCount: number;
   popularityRank: number;
-}
-
-export interface NoteBundleItem {
-  id: string;
-  titleBn: string;
-  titleEn: string;
-  subtitleBn: string;
-  subtitleEn: string;
-  category: Exclude<CategoryKey, 'all'>;
-  levelLabelBn: string;
-  levelLabelEn: string;
-  author: string;
-  bundlePrice: number;
-  originalTotalPrice: number;
-  includedProductIds: string[];
-  bonusNotesBn: string[];
-  bonusNotesEn: string[];
-  descriptionBn: string;
-  descriptionEn: string;
-  rating: number;
-  reviewCount: number;
-  popular?: boolean;
-}
-
-export interface CheckoutBundle {
-  id: string;
-  title: string;
-  subtitle: string;
-  products: ProductItem[];
-  bundlePrice: number;
-  originalTotalPrice: number;
-  bonusItems?: string[];
-  isCustom?: boolean;
 }
 
 export interface CircularItem {
@@ -291,6 +260,8 @@ export const PRODUCTS: ProductItem[] = [
     type: 'Ebook',
     category: 'college',
     classLabel: 'Class 11–12 (HSC)',
+    classTags: ['college', 'hsc', 'class-11', 'class-12'],
+    subjects: ['physics'],
     price: 149,
     originalPrice: 199,
     pages: 284,
@@ -363,6 +334,8 @@ export const PRODUCTS: ProductItem[] = [
     type: 'Ebook',
     category: 'job-prep',
     classLabel: 'BCS & Govt Jobs',
+    classTags: ['job-prep', 'bcs'],
+    subjects: ['bangla', 'english', 'gk', 'math'],
     price: 199,
     originalPrice: 299,
     pages: 412,
@@ -435,6 +408,8 @@ export const PRODUCTS: ProductItem[] = [
     type: 'Handnote',
     category: 'school',
     classLabel: 'Class 9–10 (SSC)',
+    classTags: ['school', 'ssc', 'class-9', 'class-10'],
+    subjects: ['math'],
     price: 99,
     originalPrice: 149,
     pages: 210,
@@ -507,6 +482,8 @@ export const PRODUCTS: ProductItem[] = [
     type: 'Handbook',
     category: 'school',
     classLabel: 'Class 6–12 & Admission',
+    classTags: ['school', 'secondary', 'ssc', 'college', 'hsc', 'admission', 'class-6', 'class-7', 'class-8', 'class-9', 'class-10', 'class-11', 'class-12'],
+    subjects: ['english'],
     price: 79,
     originalPrice: 129,
     pages: 164,
@@ -579,6 +556,8 @@ export const PRODUCTS: ProductItem[] = [
     type: 'Handnote',
     category: 'school',
     classLabel: 'Class 8',
+    classTags: ['school', 'secondary', 'class-6', 'class-7', 'class-8'],
+    subjects: ['science', 'math'],
     price: 69,
     originalPrice: 110,
     pages: 138,
@@ -646,9 +625,11 @@ export const PRODUCTS: ProductItem[] = [
   {
     id: 'du-ka-unit-handnote',
     title: 'DU Ka-Unit Physics & Chemistry PDF',
-    type: 'PDF Bundle',
+    type: 'PDF Note',
     category: 'university',
     classLabel: 'University Admission',
+    classTags: ['university', 'admission'],
+    subjects: ['physics', 'chemistry'],
     price: 169,
     originalPrice: 240,
     pages: 320,
@@ -705,7 +686,7 @@ export const PRODUCTS: ProductItem[] = [
           'Written Prompt: Derive the relation between escape velocity (ve) and orbital velocity (v₀) near Earth’s surface.',
           'Key Step: ve = √(2gR) and v₀ = √(gR), hence ve = √2 · v₀ ≈ 1.414 × 7.92 ≈ 11.2 km/s.',
         ],
-        highlightTitle: 'Unlock Full 320-Page PDF Bundle',
+        highlightTitle: 'Unlock Full 320-Page PDF Note',
         highlightBody: 'Complete calculator-free math tricks, organic mind maps & 15-year DU Ka-Unit solved archive.',
       },
     ],
@@ -713,169 +694,810 @@ export const PRODUCTS: ProductItem[] = [
     reviewCount: 205,
     popularityRank: 5,
   },
-];
-
-export const NOTE_BUNDLES: NoteBundleItem[] = [
   {
-    id: 'bundle-hsc-science',
-    titleBn: 'এইচএসসি বিজ্ঞান ও গ্রামার মেগা বান্ডিল',
-    titleEn: 'HSC Science & Grammar Complete Notes Bundle',
-    subtitleBn: 'পদার্থবিজ্ঞান মাস্টার + ইংরেজি গ্রামার + ঢাবি ক-ইউনিট পিডিএফ',
-    subtitleEn: 'HSC Physics Master + English Grammar + DU Ka-Unit Prep PDF',
+    id: 'ssc-bangla-first-paper',
+    title: 'SSC Bangla 1st Paper Master Book',
+    type: 'Ebook',
+    category: 'school',
+    classLabel: 'Class 9–10 (SSC)',
+    classTags: ['school', 'ssc', 'class-9', 'class-10'],
+    subjects: ['bangla'],
+    price: 95,
+    originalPrice: 145,
+    pages: 224,
+    fileSize: '14.2 MB',
+    image: '/src/assets/images/book_ssc_math_1795796452882.jpg',
+    accentBg: 'bg-[#F3F6FA]',
+    author: 'Expose Bangla Panel',
+    description:
+      'NCTB-aligned SSC Bangla 1st Paper Master Book with prose-poetry summaries, word meanings, creative question (CQ) outlines, and all-board MCQ solutions.',
+    chapters: [
+      'গদ্য ও কবিতার মূলভাব ও শব্দার্থ',
+      'সহপাঠ (কাকতাড়ুয়া ও বহিপীর) বিশ্লেষণ',
+      'অধ্যায়ভিত্তিক সৃজনশীল (CQ) ও MCQ ব্যাংক',
+      'বিগত সব বোর্ডের প্রশ্ন ও সমাধান',
+    ],
+    previewPages: [
+      {
+        pageNumber: 1,
+        chapterTag: 'Page 1 · গদ্য অংশ: সুভা',
+        heading: 'গল্পের মূলভাব ও চরিত্র বিশ্লেষণ',
+        content: [
+          'রবীন্দ্রনাথ ঠাকুরের "সুভা" গল্পে বাকপ্রতিবন্ধী এক কিশোরীর নিঃশব্দ অনুভূতি ও প্রকৃতির সাথে নিবিড় সম্পর্কের চিত্র ফুটে উঠেছে।',
+          'বোর্ড পরীক্ষায় "গ" ও "ঘ" নম্বর প্রশ্নে সুভার একাকিত্ব এবং প্রতাপের প্রতি তার নীরব আকর্ষণ বিশ্লেষণমূলকভাবে লিখতে হয়।',
+        ],
+        highlightTitle: 'গুরুত্বপূর্ণ জ্ঞানমূলক তথ্য',
+        highlightBody: 'সুভার পুরো নাম: সুভাষিণী  |  বাঁশিতে সুর তুলত: গোঁসাইদের ছোট ছেলে প্রতাপ',
+      },
+      {
+        pageNumber: 2,
+        chapterTag: 'Page 2 · কবিতা অংশ: কপোতাক্ষ নদ',
+        heading: 'সনেট বা চতুর্দশপদী কবিতার ছন্দ ও মিলবিন্যাস',
+        content: [
+          'মাইকেল মধুসূদন দত্তের "কপোতাক্ষ নদ" একটি অমিত্রাক্ষর সনেট; এর অষ্টকে রয়েছে ভাবের প্রবর্তনা ও ষটকে রয়েছে ভাবের পরিণতি।',
+          'প্রবাস জীবনে বসেও কবির শৈশবের কপোতাক্ষ নদের প্রতি গভীর স্মৃতিকাতরতা কবিতাটির মূল উপজীব্য।',
+        ],
+        highlightTitle: 'ছন্দ ও অন্ত্যমিল সূত্র',
+        highlightBody: 'অষ্টক: কখকখ কখখক  ·  ষটক: গঘগঘ গঘ  ·  মোট ১৪ চরণ (প্রতি চরণে ১৪ মাত্রা)',
+      },
+      {
+        pageNumber: 3,
+        chapterTag: 'Page 3 · সহপাঠ: বহিপীর',
+        heading: 'নাটকের মূল দ্বন্দ্ব ও সংলাপ বিশ্লেষণ',
+        content: [
+          'সৈয়দ ওয়ালীউল্লাহর "বহিপীর" নাটকে কুসংস্কারাচ্ছন্ন পীরপ্রথার বিরুদ্ধে নতুন প্রজন্মের প্রতিবাদ ও মানবিকতাবোধ তুলে ধরা হয়েছে।',
+          'তাহেরার সাহসী সিদ্ধান্ত ও হাশেম আলীর যুক্তিবাদী মনোভাব নাটকটিকে কালোত্তীর্ণ করেছে।',
+        ],
+        highlightTitle: 'সৃজনশীল উত্তরের কৌশল',
+        highlightBody: 'নাটকের উদ্ধৃতি সঠিকভাবে উল্লেখ করে উদ্দীপকের সাথে চরিত্রের মিল-অমিল তুলনা করুন।',
+      },
+      {
+        pageNumber: 4,
+        chapterTag: 'Page 4 · বোর্ড MCQ অনুশীলন',
+        heading: 'বাছাইকৃত বোর্ড প্রশ্ন ও উত্তরমালা',
+        content: [
+          'প্রশ্ন: "বঙ্গবাণী" কবিতায় কবি কাদের প্রতি তীব্র ক্ষোভ প্রকাশ করেছেন? উত্তর: যারা বাংলা ভাষাকে হীন জ্ঞান করে।',
+          'প্রশ্ন: "কাকতাড়ুয়া" উপন্যাসের মূল চরিত্র বুধার বয়স কত? উত্তর: কিশোর বয়সী অকুতোভয় মুক্তিযোদ্ধা।',
+        ],
+        highlightTitle: 'Unlock Full 224-Page Master Book',
+        highlightBody: 'Complete SSC Bangla 1st Paper notes, 500+ solved MCQs, and 2018–2025 board CQs.',
+      },
+    ],
+    featured: true,
+    rating: 4.9,
+    reviewCount: 186,
+    popularityRank: 6,
+  },
+  {
+    id: 'ssc-physics-chemistry-note',
+    title: 'SSC Physics & Chemistry Handnote',
+    type: 'Handnote',
+    category: 'school',
+    classLabel: 'Class 9–10 (SSC)',
+    classTags: ['school', 'ssc', 'class-9', 'class-10'],
+    subjects: ['physics', 'chemistry', 'science'],
+    price: 115,
+    originalPrice: 165,
+    pages: 240,
+    fileSize: '15.6 MB',
+    image: '/src/assets/images/book_hsc_physics_1795796452830.jpg',
+    accentBg: 'bg-[#F3F6FA]',
+    author: 'Expose Science Faculty',
+    description:
+      'Combined SSC Class 9–10 Physics and Chemistry handwritten formula sheets, mole concept drills, ray diagrams, and solved creative questions.',
+    chapters: [
+      'Physics: Motion, Force, Work-Energy & Light',
+      'Physics: Electricity, Circuits & Magnetism',
+      'Chemistry: Periodic Table, Chemical Bonds & Mole Concept',
+      'Board CQ Math Solutions (2019–2025)',
+    ],
+    previewPages: [
+      {
+        pageNumber: 1,
+        chapterTag: 'Page 1 · SSC Physics Ch 2: Motion',
+        heading: 'গতির ৪টি মূল সমীকরণ ও গ্রাফ বিশ্লেষণ',
+        content: [
+          'সমত্বরণে গতিশীল বস্তুর অতিক্রান্ত দূরত্ব s = ut + ½at² এবং শেষবেগ v² = u² + 2as।',
+          'বেগ-সময় (v-t) লেখচিত্রের ঢাল ত্বরণ নির্দেশ করে এবং লেখচিত্রের নিচের ক্ষেত্রফল মোট অতিক্রান্ত দূরত্ব দেয়।',
+        ],
+        highlightTitle: 'মুক্তভাবে পড়ন্ত বস্তুর সূত্র',
+        highlightBody: 'v = gt   ·   h = ½gt²   ·   v² = 2gh  (আদিবেগ u = 0 ধরে)',
+      },
+      {
+        pageNumber: 2,
+        chapterTag: 'Page 2 · SSC Chemistry Ch 6: Mole Concept',
+        heading: 'মোল, অ্যাভোগ্যাড্রো সংখ্যা ও শতকরা সংযুতি',
+        content: [
+          '১ মোল যেকোনো পদার্থে ৬.০২৩ × ১০²³টি অণু, পরমাণু বা আয়ন থাকে এবং প্রমাণ তাপমাত্রা ও চাপে (STP) ১ মোল গ্যাসের আয়তন ২২.৪ লিটার।',
+          'মোল সংখ্যা n = W / M = N / NA = V(L) / 22.4 সূত্র দিয়ে সব গাণিতিক সমস্যা সহজেই সমাধান করা যায়।',
+        ],
+        highlightTitle: 'দ্রুত গাণিতিক রূপান্তর',
+        highlightBody: 'S = (1000 × w) / (M × V_ml)  [মোলারিটি নির্ণয়ের শর্টকাট]',
+      },
+      {
+        pageNumber: 3,
+        chapterTag: 'Page 3 · Circuits & Ohm’s Law',
+        heading: 'শ্রেণি ও সমান্তরাল বর্তনীর তুল্যরোধ',
+        content: [
+          'শ্রেণি সংযোগে প্রতিটি রোধের মধ্য দিয়ে একই তড়িৎ প্রবাহ চলে, আর সমান্তরাল সংযোগে প্রতিটি শাখায় বিভব পার্থক্য সমান থাকে।',
+          'গৃহস্থালি বৈদ্যুতিক সংযোগে সব যন্ত্রপাতি সমান্তরাল বর্তনীতে যুক্ত থাকে যাতে প্রতিটি যন্ত্র ২২০ ভোল্ট পায়।',
+        ],
+        highlightTitle: 'তড়িৎ ক্ষমতা ও বিল হিসাব',
+        highlightBody: 'বোর্ড ইউনিট (kWh) = (Watt × Hour × Days) / 1000',
+      },
+      {
+        pageNumber: 4,
+        chapterTag: 'Page 4 · Practice Questions',
+        heading: 'SSC বোর্ড পরীক্ষার কমন সৃজনশীল ধাপ',
+        content: [
+          'প্রশ্ন: ৪ গ্রাম হাইড্রোজেন গ্যাসে কতটি অণু রয়েছে? সমাধান: n = 4/2 = 2 মোল, অণুর সংখ্যা = 2 × 6.023×10²³ = 1.2046×10²⁴।',
+          'উত্তরের শেষে একক লিখতে ভুললে ১ নম্বর কাটা যেতে পারে—প্রতিটি ধাপে সঠিক SI একক লিখুন।',
+        ],
+        highlightTitle: 'Unlock Full 240-Page Handnote',
+        highlightBody: 'All SSC Physics & Chemistry chapters with neat circuit/ray diagrams & board solutions.',
+      },
+    ],
+    rating: 4.8,
+    reviewCount: 152,
+    popularityRank: 8,
+  },
+  {
+    id: 'hsc-chemistry-master',
+    title: 'HSC Chemistry Master',
+    type: 'Ebook',
     category: 'college',
-    levelLabelBn: 'কলেজ ও এইচএসসি',
-    levelLabelEn: 'Class 11–12 (HSC)',
-    author: 'Expose Academic Team',
-    bundlePrice: 289,
-    originalTotalPrice: 568,
-    includedProductIds: [
-      'hsc-physics-master',
-      'english-grammar-handbook',
-      'du-ka-unit-handnote',
+    classLabel: 'Class 11–12 (HSC)',
+    classTags: ['college', 'hsc', 'class-11', 'class-12'],
+    subjects: ['chemistry'],
+    price: 145,
+    originalPrice: 195,
+    pages: 276,
+    fileSize: '17.9 MB',
+    image: '/src/assets/images/book_hsc_physics_1795796452830.jpg',
+    accentBg: 'bg-[#F3F6FA]',
+    author: 'Expose Chemistry Cell',
+    description:
+      'Complete HSC Chemistry 1st & 2nd paper Master Book featuring organic reaction flowcharts, titration math shortcuts, and board CQ solutions.',
+    chapters: [
+      '1st Paper: Qualitative Chemistry & Periodic Properties',
+      '1st Paper: Chemical Changes, Kp-Kc & pH Calculations',
+      '2nd Paper: Organic Chemistry Mechanisms & Conversions',
+      '2nd Paper: Quantitative Chemistry & Electrochemistry',
     ],
-    bonusNotesBn: [
-      'বোনাস: এইচএসসি ২০২৬ পদার্থ ও রসায়ন সূত্র পকেট শিট',
-      'বোনাস: বোর্ড সৃজনশীল (CQ) ফাইনাল সাজেশন পিডিএফ',
+    previewPages: [
+      {
+        pageNumber: 1,
+        chapterTag: 'Page 1 · Organic Chemistry Conversions',
+        heading: 'বেনজিন ও অ্যালকেনের প্রধান বিক্রিয়া চক্র',
+        content: [
+          'অ্যালকিন ও অ্যালকাইন থেকে ওজোনোলাইসিস বিক্রিয়ার মাধ্যমে কার্বনিল যৌগ (অ্যালডিহাইড ও কিটোন) প্রস্তুত করা হয়।',
+          'মার্কনিকভ নীতি অনুযায়ী অপ্রতিসম অ্যালকিনে HX সংযোজনে H পরমাণু বেশি হাইড্রোজেনযুক্ত কার্বনে যুক্ত হয়।',
+        ],
+        highlightTitle: 'হ্যালোফর্ম শনাক্তকরণ পরীক্ষা',
+        highlightBody: 'CH₃-CO- বা CH₃-CH(OH)- মূলকযুক্ত যৌগ I₂ + NaOH এর সাথে হলুদ CHI₃ অধঃক্ষেপ দেয়।',
+      },
+      {
+        pageNumber: 2,
+        chapterTag: 'Page 2 · Chemical Equilibrium',
+        heading: 'Kp ও Kc এর সম্পর্ক এবং লা-শাতেলিয়ার নীতি',
+        content: [
+          'গ্যাসীয় বিক্রিয়ায় Kp = Kc (RT)^Δn যেখানে Δn হলো উৎপাদের মোল সংখ্যা বিয়োগ বিক্রিয়কের মোল সংখ্যা।',
+          'তাপোৎপাদী বিক্রিয়ায় তাপমাত্রা বাড়ালে সাম্যাবস্থা বামদিকে সরে যায় এবং উৎপাদের পরিমাণ হ্রাস পায়।',
+        ],
+        highlightTitle: 'বোর্ড গাণিতিক টিপস',
+        highlightBody: 'R = 0.0821 L·atm·mol⁻¹·K⁻¹ (Kp-Kc অঙ্কে সর্বদা লিটার-অ্যাটমস্ফিয়ার একক ব্যবহার করুন)',
+      },
+      {
+        pageNumber: 3,
+        chapterTag: 'Page 3 · Qualitative Chemistry',
+        heading: 'দ্রাব্যতা গুণফল (Ksp) ও অধঃক্ষেপণ শর্ত',
+        content: [
+          'যদি কোনো দ্রবণে আয়নিক গুণফল Kip > Ksp হয়, তবেই কেবল দ্রবণ থেকে লবণের অধঃক্ষেপ পড়বে।',
+          'সমআয়ন প্রভাবের কারণে মৃদু তড়িৎ বিশ্লেষ্য লবণের দ্রাব্যতা হ্রাস পায়।',
+        ],
+        highlightTitle: 'দ্রাব্যতা সূত্র সংক্ষেপ',
+        highlightBody: 'AB লবণের Ksp = S²   ·   AB₂ লবণের Ksp = 4S³   ·   A₂B₃ লবণের Ksp = 108S⁵',
+      },
+      {
+        pageNumber: 4,
+        chapterTag: 'Page 4 · Practice Archive',
+        heading: 'উদ্দীপকের টাইট্রেশন ও বিশুদ্ধতা নির্ণয়',
+        content: [
+          'জারণ-বিজারণ টাইট্রেশনে KMnO₄ স্ব-নির্দেশক হিসেবে কাজ করে এবং অম্লীয় মাধ্যমে Mn²⁺ আয়নে বিজারিত হয়।',
+          'সমতা বিধান: a × V₁S₁ = b × V₂S₂ সমীকরণ দিয়ে দ্রুত আয়তন ও ঘনমাত্রা নির্ণয় করুন।',
+        ],
+        highlightTitle: 'Unlock Full 276-Page Master Book',
+        highlightBody: 'Includes full organic chemistry roadmaps, 1st & 2nd paper notes, and board CQ bank.',
+      },
     ],
-    bonusNotesEn: [
-      'Bonus: HSC 2026 Physics & Chemistry Formula Pocket Sheet',
-      'Bonus: All-Board Creative Question (CQ) Final Suggestion PDF',
-    ],
-    descriptionBn:
-      'একাদশ-দ্বাদশ শ্রেণির বোর্ড পরীক্ষা এবং বিশ্ববিদ্যালয় ভর্তি প্রস্তুতি একসাথে সম্পন্ন করার জন্য ৩টি পূর্ণাঙ্গ হ্যান্ডনোট ও ই-বুকের বিশেষ বান্ডিল।',
-    descriptionEn:
-      'All-in-one study bundle combining HSC Physics 1st & 2nd paper notes, complete English Grammar mastery, and University Admission concept hacks.',
     rating: 4.9,
     reviewCount: 164,
-    popular: true,
+    popularityRank: 9,
   },
   {
-    id: 'bundle-ssc-complete',
-    titleBn: 'মাধ্যমিক ও এসএসসি অল-সাবজেক্ট নোটস বান্ডিল',
-    titleEn: 'Secondary & SSC All-in-One Notes Bundle',
-    subtitleBn: 'এসএসসি গণিত হ্যান্ডনোট + ইংরেজি গ্রামার + ক্লাস ৮ বিজ্ঞান নোট',
-    subtitleEn: 'SSC Math Complete + English Grammar + Class 8 Science Notes',
+    id: 'hsc-higher-math-handnote',
+    title: 'HSC Higher Math Handnote',
+    type: 'Handnote',
+    category: 'college',
+    classLabel: 'Class 11–12 (HSC)',
+    classTags: ['college', 'hsc', 'class-11', 'class-12'],
+    subjects: ['math'],
+    price: 139,
+    originalPrice: 189,
+    pages: 256,
+    fileSize: '16.5 MB',
+    image: '/src/assets/images/book_ssc_math_1795796452882.jpg',
+    accentBg: 'bg-[#F3F6FA]',
+    author: 'BUET & DU Math Team',
+    description:
+      'Step-by-step HSC Higher Math 1st & 2nd paper handnote covering Matrix, Straight Line, Differentiation, Integration, Conics, and Mechanics.',
+    chapters: [
+      '1st Paper: Matrix, Determinants & Straight Lines',
+      '1st Paper: Calculus — Differentiation & Integration',
+      '2nd Paper: Complex Numbers, Conics & Inverse Trig',
+      '2nd Paper: Statics & Dynamics Solved Problems',
+    ],
+    previewPages: [
+      {
+        pageNumber: 1,
+        chapterTag: 'Page 1 · Calculus: Differentiation',
+        heading: 'লিমিট ও অন্তরীকরণের জরুরি সূত্রাবলি',
+        content: [
+          'অনির্ণেয় আকার 0/0 বা ∞/∞ আসলে ল’হসপিটাল (L’Hôpital) নিয়ম ব্যবহার করে লব ও হরকে আলাদাভাবে অন্তরীকরণ করলে MCQ সেকেন্ডেই সমাধান হয়।',
+          'd/dx [f(g(x))] = f’(g(x)) · g’(x) চেইন রুল প্রতিটি জটিল ফাংশনে প্রযোজ্য।',
+        ],
+        highlightTitle: 'MCQ সুপার শর্টকাট',
+        highlightBody: 'lim(x→0) (sin ax / bx) = a / b   ·   lim(x→0) (eᵃˣ - 1) / x = a',
+      },
+      {
+        pageNumber: 2,
+        chapterTag: 'Page 2 · Integration',
+        heading: 'আংশিক সমাকলন (Integration by Parts) ও LIATE',
+        content: [
+          '∫ u dv = uv - ∫ v du প্রয়োগের সময় u নির্বাচনের ক্রম হলো LIATE: Logarithmic, Inverse Trig, Algebraic, Trig, Exponential।',
+          '∫ eˣ [f(x) + f’(x)] dx = eˣ f(x) + c সূত্রটি বোর্ড ও এডমিশনে বহুল ব্যবহৃত।',
+        ],
+        highlightTitle: 'ক্ষেত্রফল নির্ণয় সূত্র',
+        highlightBody: 'পরাবৃত্ত y² = 4ax এবং সরলরেখা y = mx দ্বারা আবদ্ধ ক্ষেত্রফল = (8a²) / (3m³)',
+      },
+      {
+        pageNumber: 3,
+        chapterTag: 'Page 3 · Conics & Complex Numbers',
+        heading: 'উপবৃত্ত ও অধিবৃত্তের উৎকেন্দ্রিকতা',
+        content: [
+          'উপবৃত্তের ক্ষেত্রে উৎকেন্দ্রিকতা 0 < e < 1 এবং অধিবৃত্তের ক্ষেত্রে e > 1 হয়।',
+          'যেকোনো জটিল সংখ্যা z = x + iy এর আর্গুমেন্ট চতুর্ভাগ অনুযায়ী নির্ণয় করতে হয়।',
+        ],
+        highlightTitle: 'উপবৃত্তের উৎকেন্দ্রিকতা',
+        highlightBody: 'e = √(1 - b²/a²)  (যখন a > b)   |   উপকেন্দ্র: (±ae, 0)',
+      },
+      {
+        pageNumber: 4,
+        chapterTag: 'Page 4 · Matrix & Straight Line',
+        heading: 'ম্যাট্রিক্সের বিপরীত ও দুটি রেখার মধ্যবর্তী কোণ',
+        content: [
+          'একটি ২×২ ম্যাট্রিক্সের বিপরীত বের করতে মুখ্য কর্ণের উপাদান অদলবদল ও গৌণ কর্ণের চিহ্ন পরিবর্তন করে নির্ণায়ক দিয়ে ভাগ করুন।',
+          'দুটি লম্ব রেখার ঢালের গুণফল সর্বদা m₁ × m₂ = -1।',
+        ],
+        highlightTitle: 'Unlock Full 256-Page Handnote',
+        highlightBody: 'Complete calculus proof bank, conics diagrams, and solved HSC board questions.',
+      },
+    ],
+    rating: 4.9,
+    reviewCount: 173,
+    popularityRank: 10,
+  },
+  {
+    id: 'class-8-bangla-english-note',
+    title: 'Class 6–8 Bangla & English Handnote',
+    type: 'Handnote',
     category: 'school',
-    levelLabelBn: 'মাধ্যমিক (৬ষ্ঠ–১০ম ও এসএসসি)',
-    levelLabelEn: 'Secondary (Class 6–10 & SSC)',
-    author: 'Rafiqul Islam & Expose Junior Faculty',
-    bundlePrice: 179,
-    originalTotalPrice: 388,
-    includedProductIds: [
-      'ssc-math-complete',
-      'english-grammar-handbook',
-      'class-8-science-handnote',
+    classLabel: 'Class 6–8 (Secondary)',
+    classTags: ['school', 'secondary', 'class-6', 'class-7', 'class-8'],
+    subjects: ['bangla', 'english'],
+    price: 65,
+    originalPrice: 105,
+    pages: 132,
+    fileSize: '7.8 MB',
+    image: '/src/assets/images/book_class8_science_1795856513547.jpg',
+    accentBg: 'bg-[#F3F6FA]',
+    author: 'Expose Junior Faculty',
+    description:
+      'Complete Junior Secondary (Class 6–8) Bangla grammar, essay outlines, English seen passages, tenses, and paragraph handbook.',
+    chapters: [
+      'বাংলা ব্যাকরণ: সন্ধি, সমাস, উপসর্গ ও বিরামচিহ্ন',
+      'গদ্য-পদ্য ও সৃজনশীল লেখার নিয়ম',
+      'English Grammar: Parts of Speech, Tense & Voice',
+      'Paragraph, Dialogue & Application Writing Pack',
     ],
-    bonusNotesBn: [
-      'বোনাস: জ্যামিতি উপপাদ্য ও সম্পাদ্য শর্টকাট ফ্ল্যাশশিট',
-      'বোনাস: এসএসসি সাধারণ ও উচ্চতর গণিত ফাইনাল মডেল টেস্ট প্যাক',
+    previewPages: [
+      {
+        pageNumber: 1,
+        chapterTag: 'Page 1 · বাংলা ব্যাকরণ: সন্ধি',
+        heading: 'স্বরসন্ধি ও ব্যঞ্জনসন্ধির সহজ নিয়ম',
+        content: [
+          'সন্ধি অর্থ মিলন; পাশাপাশি অবস্থিত দুটি ধ্বনির মিলনকে সন্ধি বলে (যেমন: বিদ্যা + আলয় = বিদ্যালয়)।',
+          'তৎসম শব্দে বিসর্গ সন্ধি মূলত ২ প্রকার: র-জাত বিসর্গ ও স-জাত বিসর্গ।',
+        ],
+        highlightTitle: 'গুরুত্বপূর্ণ উদাহরণ',
+        highlightBody: 'পরি + ঈক্ষা = পরীক্ষা  ·  সম্ + সার = সংসার  ·  নমঃ + কার = নমস্কার',
+      },
+      {
+        pageNumber: 2,
+        chapterTag: 'Page 2 · English Grammar',
+        heading: '12 Tenses in One Easy Table',
+        content: [
+          'Present Indefinite expresses universal truths and daily habits; add -s/-es when the subject is 3rd person singular.',
+          'Present Perfect links a past action with present relevance: Subject + has/have + V3.',
+        ],
+        highlightTitle: 'Quick Tense Check',
+        highlightBody: 'Since / For + time -> Use Present Perfect or Perfect Continuous Tense.',
+      },
+      {
+        pageNumber: 3,
+        chapterTag: 'Page 3 · Guided Writing',
+        heading: 'Paragraph Writing Structure for Full Marks',
+        content: [
+          'Start with a strong Topic Sentence, add 4–5 supporting facts/examples in the body, and finish with a clear concluding line.',
+          'Keep paragraphs single-block and strictly within 120–150 words for Class 6–8 exams.',
+        ],
+        highlightTitle: 'High-Probability Topics',
+        highlightBody: 'Tree Plantation · School Library · Winter Morning · Digital Learning',
+      },
+      {
+        pageNumber: 4,
+        chapterTag: 'Page 4 · Practice Quiz',
+        heading: 'অধ্যায়ভিত্তিক সংক্ষিপ্ত অনুশীলনী',
+        content: [
+          'প্রশ্ন: "নিজ + চয়" সন্ধি করলে কী হয়? উত্তর: নিশ্চয়।',
+          'Change voice: "She writes a letter." -> "A letter is written by her."',
+        ],
+        highlightTitle: 'Unlock Full 132-Page Handnote',
+        highlightBody: 'Includes complete Class 6–8 Bangla & English grammar sheets and model worksheets.',
+      },
     ],
-    bonusNotesEn: [
-      'Bonus: Geometry Theorems & Constructions Flash Sheet',
-      'Bonus: SSC General & Higher Math Final Model Test Pack',
-    ],
-    descriptionBn:
-      'মাধ্যমিক ও এসএসসি পরীক্ষার্থীদের গণিত, ইংরেজি গ্রামার এবং বিজ্ঞান ভীতি দূর করতে হাতে লেখা পরিচ্ছন্ন হ্যান্ডনোটের সাশ্রয়ী কম্বো বান্ডিল।',
-    descriptionEn:
-      'Affordable secondary school & SSC bundle featuring step-by-step handwritten math proofs, science diagrams, and essential English grammar.',
     rating: 4.8,
+    reviewCount: 104,
+    popularityRank: 11,
+  },
+  {
+    id: 'primary-bangla-math-master',
+    title: 'Primary Bangla & Math Master Book',
+    type: 'Ebook',
+    category: 'primary',
+    classLabel: 'Class 1–5 (Primary)',
+    classTags: ['primary'],
+    subjects: ['bangla', 'math'],
+    price: 59,
+    originalPrice: 95,
+    pages: 118,
+    fileSize: '6.9 MB',
+    image: '/src/assets/images/book_class8_science_1795856513547.jpg',
+    accentBg: 'bg-[#F3F6FA]',
+    author: 'Primary Learning Studio',
+    description:
+      'Fun, illustrated Class 1–5 Primary Bangla and Math foundation guide with step-by-step arithmetic, fractions, word problems, and যুক্তবর্ণ drills.',
+    chapters: [
+      'যুক্তবর্ণ বিভাজন, বিপরীত শব্দ ও এককথায় প্রকাশ',
+      'চার প্রক্রিয়া, গ.সা.গু ও ল.সা.গু সহজ সমাধান',
+      'ভগ্নাংশ, দশমিক ও শতকরা কথার অঙ্ক',
+      'প্রাথমিক বৃত্তি ও সমাপনী মডেল ওয়ার্কশিট',
+    ],
+    previewPages: [
+      {
+        pageNumber: 1,
+        chapterTag: 'Page 1 · প্রাথমিক বাংলা',
+        heading: 'যুক্তবর্ণ ভেঙে দেখানো ও বাক্য গঠন',
+        content: [
+          'ক্ষ = ক্ + ষ (শিক্ষা, পরীক্ষা); জ্ঞ = জ্ + ঞ (জ্ঞান, বিজ্ঞান); হ্ম = হ্ + ম (ব্রাহ্মণ)।',
+          'প্রতিটি যুক্তবর্ণ দিয়ে অন্তত ২টি করে অর্থবহ শব্দ ও বাক্য তৈরি অনুশীলন করো।',
+        ],
+        highlightTitle: 'পরীক্ষায় কমন যুক্তবর্ণ',
+        highlightBody: 'ক্ত (ক্+ত) · ন্তু (ন্+ত+ু) · ঞ্চ (ঞ্+চ) · ত্র (ত্+র)',
+      },
+      {
+        pageNumber: 2,
+        chapterTag: 'Page 2 · প্রাথমিক গণিত',
+        heading: 'গ.সা.গু ও ল.সা.গু কথার অঙ্ক চেনার উপায়',
+        content: [
+          'প্রশ্নে "সর্বোচ্চ / বৃহত্তম / সর্বাধিক সমান ভাগে" উল্লেখ থাকলে গ.সা.গু (HCF) করতে হবে।',
+          'প্রশ্নে "ন্যূনতম / ক্ষুদ্রতম / কত সময় পর একসাথে" উল্লেখ থাকলে ল.সা.গু (LCM) করতে হবে।',
+        ],
+        highlightTitle: 'সহজ উদাহরণ',
+        highlightBody: '১২ ও ১৮ এর গ.সা.গু = ৬  |  ১২ ও ১৮ এর ল.সা.গু = ৩৬',
+      },
+      {
+        pageNumber: 3,
+        chapterTag: 'Page 3 · ভগ্নাংশ ও শতকরা',
+        heading: 'শতকরা ও গড় নির্ণয়ের সহজ পদ্ধতি',
+        content: [
+          'গড় = রাশিগুলোর যোগফল ÷ রাশিগুলোর সংখ্যা। যেমন ১০, ১৫, ২০ এর গড় = ৪৫ ÷ ৩ = ১৫।',
+          'শতকরা অর্থ প্রতি ১০০-তে কত; কোনো ভগ্নাংশকে ১০০% দিয়ে গুণ করলে শতকরা পাওয়া যায়।',
+        ],
+        highlightTitle: 'সূত্র মনে রাখো',
+        highlightBody: '১/২ = ৫০%  ·  ১/৪ = ২৫%  ·  ৩/৪ = ৭৫%  ·  ১/৫ = ২০%',
+      },
+      {
+        pageNumber: 4,
+        chapterTag: 'Page 4 · অনুশীলন',
+        heading: 'প্রাথমিক শ্রেণির কুইজ ও উত্তর',
+        content: [
+          'প্রশ্ন: ১ দিনে কত ঘণ্টা ও কত মিনিট? উত্তর: ২৪ ঘণ্টা বা ১,৪৪০ মিনিট।',
+          'প্রশ্ন: "আকাশ" শব্দের ২টি সমার্থক শব্দ লেখো। উত্তর: গগন, আসমান।',
+        ],
+        highlightTitle: 'Unlock Full 118-Page Primary Book',
+        highlightBody: 'Complete Class 1–5 Bangla & Math illustrated lessons and practice sheets.',
+      },
+    ],
+    rating: 4.9,
     reviewCount: 142,
-    popular: true,
+    popularityRank: 12,
   },
   {
-    id: 'bundle-university-admission',
-    titleBn: 'বিশ্ববিদ্যালয় ভর্তি প্রস্তুতি সুপার বান্ডিল',
-    titleEn: 'University Admission Mega Prep Bundle',
-    subtitleBn: 'ঢাবি ক-ইউনিট পিডিএফ + এইচএসসি পদার্থবিজ্ঞান + ইংরেজি গ্রামার',
-    subtitleEn: 'DU Ka-Unit Physics & Chemistry + HSC Physics + English Grammar',
+    id: 'primary-english-science-note',
+    title: 'Primary English & Science Handnote',
+    type: 'Handnote',
+    category: 'primary',
+    classLabel: 'Class 1–5 (Primary)',
+    classTags: ['primary'],
+    subjects: ['english', 'science'],
+    price: 55,
+    originalPrice: 89,
+    pages: 108,
+    fileSize: '6.1 MB',
+    image: '/src/assets/images/book_english_grammar_1795796453718.jpg',
+    accentBg: 'bg-[#F3F6FA]',
+    author: 'Primary Learning Studio',
+    description:
+      'Colorful Class 1–5 Primary English vocabulary, WH-question drills, short paragraphs, and Primary Science diagrams.',
+    chapters: [
+      'English for Today: Seen Passages & WH-Questions',
+      'Everyday Vocabulary, Rhymes & Sentence Making',
+      'Primary Science: Living Things, Water Cycle & Health',
+      'Practice Sheets for Class 3–5 Exams',
+    ],
+    previewPages: [
+      {
+        pageNumber: 1,
+        chapterTag: 'Page 1 · WH-Questions Practice',
+        heading: 'Who, What, Where, When & Why Rules',
+        content: [
+          'Use WHO for people, WHERE for places, WHEN for time, WHY for reason, and HOW for manner or quantity.',
+          'Example: "Sima lives in Sylhet." -> "Where does Sima live?"',
+        ],
+        highlightTitle: 'Golden Rule',
+        highlightBody: 'WH-word + Auxiliary (do/does/did/is/are) + Subject + Main Verb?',
+      },
+      {
+        pageNumber: 2,
+        chapterTag: 'Page 2 · Primary Science',
+        heading: 'Water Cycle & Three States of Water',
+        content: [
+          'Water exists in three states: solid (ice), liquid (water), and gas (water vapor).',
+          'Sun heat evaporates water from rivers and seas; clouds cool down and return water as rain.',
+        ],
+        highlightTitle: 'Key Science Terms',
+        highlightBody: 'Evaporation (বাষ্পীভবন)  ->  Condensation (ঘনীভবন)  ->  Rainfall (বৃষ্টিপাত)',
+      },
+      {
+        pageNumber: 3,
+        chapterTag: 'Page 3 · Balanced Diet',
+        heading: 'Six Nutrients & Healthy Habits',
+        content: [
+          'A balanced diet contains Carbohydrates, Proteins, Fats, Vitamins, Minerals, and clean Water.',
+          'Wash hands with soap before eating and drink safe boiled or filtered water every day.',
+        ],
+        highlightTitle: 'Vitamin Chart',
+        highlightBody: 'Vitamin A: Carrots (Vision)  ·  Vitamin C: Lemon (Immunity)  ·  Vitamin D: Sunlight (Bones)',
+      },
+      {
+        pageNumber: 4,
+        chapterTag: 'Page 4 · Practice Quiz',
+        heading: 'Quick Primary English & Science Check',
+        content: [
+          'Translate: "আমার একটি সুন্দর বাগান আছে।" -> "I have a beautiful garden."',
+          'Which gas do plants absorb during photosynthesis? -> Carbon dioxide (CO₂).',
+        ],
+        highlightTitle: 'Unlock Full 108-Page Handnote',
+        highlightBody: 'Illustrated Class 1–5 English & Science notes with 200+ practice exercises.',
+      },
+    ],
+    rating: 4.8,
+    reviewCount: 98,
+    popularityRank: 13,
+  },
+  {
+    id: 'medical-biology-admission',
+    title: 'Medical & Varsity Biology Master',
+    type: 'Ebook',
     category: 'university',
-    levelLabelBn: 'বিশ্ববিদ্যালয় ভর্তি',
-    levelLabelEn: 'University Admission (DU / GST)',
-    author: 'DU Scholars Panel',
-    bundlePrice: 279,
-    originalTotalPrice: 568,
-    includedProductIds: [
-      'du-ka-unit-handnote',
-      'hsc-physics-master',
-      'english-grammar-handbook',
+    classLabel: 'University Admission',
+    classTags: ['university', 'admission'],
+    subjects: ['science'],
+    price: 159,
+    originalPrice: 220,
+    pages: 294,
+    fileSize: '19.8 MB',
+    image: '/src/assets/images/book_university_admission_1795848773447.jpg',
+    accentBg: 'bg-[#F3F6FA]',
+    author: 'DMC & DU Biology Scholars',
+    description:
+      'Line-by-line HSC Biology admission master book for Medical, Dental, and Dhaka University Biology sections with mnemonics and 15-year question bank.',
+    chapters: [
+      'Botany: Cell Structure, Genetics & Plant Physiology',
+      'Zoology: Human Blood, Digestion & Nervous System',
+      'Scientific Names & High-Yield Mnemonics Chart',
+      'Medical & DU Biology Archive (2011–2025)',
     ],
-    bonusNotesBn: [
-      'বোনাস: ক্যালকুলেটর ছাড়া দ্রুত অঙ্ক সমাধানের শর্টকাট হ্যান্ডবুক',
-      'বোনাস: ঢাবি, রাবি, জাবি ও GST বিগত ১০ বছরের প্রশ্ন সমাধান',
+    previewPages: [
+      {
+        pageNumber: 1,
+        chapterTag: 'Page 1 · Zoology: Blood & Circulation',
+        heading: 'লোহিত রক্তকণিকা, শ্বেতকণিকা ও রক্তের গ্রুপ',
+        content: [
+          'মানবদেহে RBC-এর গড় আয়ু ১২০ দিন এবং এতে হিমোগ্লোবিন নামক শ্বাসরঞ্জক থাকায় রক্ত লাল দেখায়।',
+          'O- গ্রুপকে সর্বজনীন দাতা (Universal Donor) এবং AB+ গ্রুপকে সর্বজনীন গ্রহীতা (Universal Recipient) বলা হয়।',
+        ],
+        highlightTitle: 'মেডিকেল ভর্তি হাই-ইল্ড ফ্যাক্ট',
+        highlightBody: 'রক্ত তঞ্চনের প্রধান প্রোটিন: ফাইব্রিনোজেন ও প্রোথ্রম্বিন  |  অ্যান্টিকোয়াগুল্যান্ট: হেপারিন',
+      },
+      {
+        pageNumber: 2,
+        chapterTag: 'Page 2 · Botany: Cell Organelles',
+        heading: 'মাইটোকন্ড্রিয়া, ক্লোরোপ্লাস্ট ও রাইবোজোম',
+        content: [
+          'মাইটোকন্ড্রিয়াকে কোষের পাওয়ারহাউস বলে কারণ এখানে ক্রেবস চক্র ও ইলেকট্রন ট্রান্সপোর্ট চেইনের মাধ্যমে ATP উৎপন্ন হয়।',
+          'আদিকোষে 70S এবং প্রকৃতকোষে 80S রাইবোজোম থাকে।',
+        ],
+        highlightTitle: 'একনজরে আবিষ্কারক',
+        highlightBody: 'কোষ: রবার্ট হুক (১৬৬৫)  ·  নিউক্লিয়াস: রবার্ট ব্রাউন (১৮৩১)  ·  DNA ডাবল হেলিক্স: ওয়াটসন ও ক্রিক',
+      },
+      {
+        pageNumber: 3,
+        chapterTag: 'Page 3 · Genetics',
+        heading: 'মেন্ডেলের ১ম ও ২য় সূত্রের ব্যতিক্রম অনুপাত',
+        content: [
+          'অসম্পূর্ণ প্রকটতা ও সমপ্রকটতায় F2 জনুর অনুপাত ৩:১ এর পরিবর্তে ১:২:১ হয়।',
+          'এপিস্ট্যাসিসে অনুপাত ১৩:৩ বা ৯:৭ হতে পারে।',
+        ],
+        highlightTitle: 'অনুপাত সারণি',
+        highlightBody: '১ম সূত্র: ৩:১  ·  অসম্পূর্ণ প্রকটতা: ১:২:১  ·  লিথাল জিন: ২:১  ·  পরিপূরক জিন: ৯:৭',
+      },
+      {
+        pageNumber: 4,
+        chapterTag: 'Page 4 · Practice Archive',
+        heading: 'মেডিকেল ও ঢাবি ভর্তি প্রশ্নোত্তর',
+        content: [
+          'প্রশ্ন: কোন ভিটামিন রক্ত জমাট বাঁধতে সাহায্য করে? উত্তর: ভিটামিন K।',
+          'প্রশ্ন: মানবদেহের সবচেয়ে বড় গ্রন্থি কোনটি? উত্তর: যকৃত (Liver)।',
+        ],
+        highlightTitle: 'Unlock Full 294-Page Master Book',
+        highlightBody: 'Includes all Gazi Azmal & Abul Hasan highlights, mnemonics, and solved archives.',
+      },
     ],
-    bonusNotesEn: [
-      'Bonus: Calculator-Free Rapid Math Calculation Handbook',
-      'Bonus: DU, RU, JU & GST 10-Year Solved Question Archive',
-    ],
-    descriptionBn:
-      'ঢাকা বিশ্ববিদ্যালয় ও গুচ্ছ ভর্তি পরীক্ষার MCQ এবং লিখিত অংশের জন্য শর্টকাট টেকনিক, জৈব রসায়ন মাইন্ড ম্যাপ ও ইংরেজি গ্রামার বান্ডিল।',
-    descriptionEn:
-      'Tailored for Dhaka University & GST Cluster admission aspirants with written exam templates, organic reaction maps, and English error correction.',
     rating: 4.9,
-    reviewCount: 189,
-    popular: true,
+    reviewCount: 214,
+    popularityRank: 14,
   },
   {
-    id: 'bundle-bcs-job-combo',
-    titleBn: 'বিসিএস ও সরকারি চাকরি কমপ্লিট নোটস বান্ডিল',
-    titleEn: 'BCS & Govt Job Complete Notes Bundle',
-    subtitleBn: 'বিসিএস প্রিলি ডাইজেস্ট + ইংরেজি গ্রামার ও ভোকাবুলারি হ্যান্ডবুক',
-    subtitleEn: 'BCS Preparation Guide + English Grammar & Vocabulary Handbook',
+    id: 'gst-admission-question-bank',
+    title: 'GST & Varsity Math-English Bank',
+    type: 'PDF Note',
+    category: 'university',
+    classLabel: 'University Admission',
+    classTags: ['university', 'admission'],
+    subjects: ['math', 'english'],
+    price: 149,
+    originalPrice: 210,
+    pages: 268,
+    fileSize: '18.1 MB',
+    image: '/src/assets/images/book_university_admission_1795848773447.jpg',
+    accentBg: 'bg-[#F3F6FA]',
+    author: 'Admission Scholars Hub',
+    description:
+      'Complete GST 24-University Cluster, JU, RU & CU Admission solved question bank for Math, English, and Analytical Reasoning.',
+    chapters: [
+      'Higher Math Rapid MCQ Shortcuts (No Calculator)',
+      'Admission English: Idioms, Analogies & Prepositions',
+      'GST & RU/JU Past 10 Years Solved Sets',
+    ],
+    previewPages: [
+      {
+        pageNumber: 1,
+        chapterTag: 'Page 1 · Rapid Admission Math',
+        heading: 'বৃত্ত ও সরলরেখার ১০-সেকেন্ড শর্টকাট',
+        content: [
+          'x² + y² + 2gx + 2fy + c = 0 বৃত্তটি x-অক্ষকে স্পর্শ করলে g² = c এবং y-অক্ষকে স্পর্শ করলে f² = c হয়।',
+          'অন্তঃস্থ ও বহিঃস্থ স্পর্শকের ক্ষেত্রে কেন্দ্রদ্বয়ের দূরত্ব যথাক্রমে |r₁ - r₂| এবং (r₁ + r₂) সমান হয়।',
+        ],
+        highlightTitle: 'শর্টকাট ফর্মুলা',
+        highlightBody: 'ax + by + c = 0 রেখার লম্ব দূরত্ব d = |ax₁ + by₁ + c| / √(a² + b²)',
+      },
+      {
+        pageNumber: 2,
+        chapterTag: 'Page 2 · Admission English',
+        heading: 'High-Frequency Appropriate Prepositions',
+        content: [
+          'Abide BY (rules), Abstain FROM (bad habits), Accused OF (crime), Acquit OF (charge).',
+          'Look FORWARD TO + (Verb + ing), With a VIEW TO + (Verb + ing), Insist ON + (Verb + ing).',
+        ],
+        highlightTitle: 'DU / GST Favorite',
+        highlightBody: 'Prefer A TO B   ·   Senior / Junior / Prior TO   ·   Die OF (disease) / Die FROM (over-eating)',
+      },
+      {
+        pageNumber: 3,
+        chapterTag: 'Page 3 · Analytical Drills',
+        heading: 'ধারা ও সেট সমস্যার দ্রুত সমাধান',
+        content: [
+          'ভেনচিত্রের মাধ্যমে n(A ∪ B) = n(A) + n(B) - n(A ∩ B) ব্যবহার করে ১০ সেকেন্ডে জরিপ প্রশ্ন সমাধান করা যায়।',
+          'প্রথম n সংখ্যক স্বাভাবিক সংখ্যার বর্গের সমষ্টি = n(n+1)(2n+1) / 6।',
+        ],
+        highlightTitle: 'Time-Saving Tip',
+        highlightBody: 'অপশন টেস্ট (Back-solving) পদ্ধতিতে অনেক বীজগণিতীয় MCQ হিসাব ছাড়াই মিলিয়ে ফেলা যায়।',
+      },
+      {
+        pageNumber: 4,
+        chapterTag: 'Page 4 · Practice Set',
+        heading: 'GST ক ও খ ইউনিট মডেল প্রশ্ন',
+        content: [
+          'Q: Synonym of "Benevolent"? Ans: Kind / Charitable.',
+          'Q: ∫₀^(π/2) sin²x dx = ? Ans: π / 4.',
+        ],
+        highlightTitle: 'Unlock Full 268-Page PDF Bank',
+        highlightBody: 'Get solved archives for GST, JU, RU, and CU with detailed explanations.',
+      },
+    ],
+    rating: 4.8,
+    reviewCount: 168,
+    popularityRank: 15,
+  },
+  {
+    id: 'bank-job-math-english',
+    title: 'Bank Job & NTRCA Math-English Digest',
+    type: 'Ebook',
     category: 'job-prep',
-    levelLabelBn: 'চাকরি ও বিসিএস প্রস্তুতি',
-    levelLabelEn: 'BCS, Bank & Govt Jobs',
+    classLabel: 'BCS & Govt Jobs',
+    classTags: ['job-prep', 'bcs'],
+    subjects: ['math', 'english'],
+    price: 165,
+    originalPrice: 240,
+    pages: 310,
+    fileSize: '20.4 MB',
+    image: '/src/assets/images/book_bcs_guide_1795796453919.jpg',
+    accentBg: 'bg-[#F3F6FA]',
     author: 'Career & Cadre Cell',
-    bundlePrice: 209,
-    originalTotalPrice: 428,
-    includedProductIds: [
-      'bcs-preparation-guide',
-      'english-grammar-handbook',
+    description:
+      'Focused Bangladesh Bank AD, Combined Bank, and NTRCA quantitative aptitude, English translation, focus writing, and recent question bank.',
+    chapters: [
+      'Bank Math: Profit-Loss, Interest, Ratio & Time-Work',
+      'English Grammar, Comprehension & Translation',
+      'Focus Writing & Banking Terminology Pack',
+      'BB AD & Combined Bank Solved Archive',
     ],
-    bonusNotesBn: [
-      'বোনাস: সাম্প্রতিক সাধারণ জ্ঞান ও বাজেট হাইলাইটস ডাইজেস্ট',
-      'বোনাস: ব্যাংক ও পিএসসি মানসিক দক্ষতা শর্টকাট নোট',
+    previewPages: [
+      {
+        pageNumber: 1,
+        chapterTag: 'Page 1 · Bank Quantitative Math',
+        heading: 'শতকরা, লাভ-ক্ষতি ও চক্রবৃদ্ধি মুনাফা',
+        content: [
+          'ক্রয়মূল্য ও বিক্রয়মূল্যের অনুপাত দিয়ে শতাংশ লাভ-ক্ষতির অঙ্ক ভগ্নাংশ ছাড়াই দ্রুত করা যায়।',
+          'সম্মিলিত কাজের ক্ষেত্রে ১ দিনে সম্পন্ন অংশ যোগ করে মোট সময় উল্টিয়ে বের করা সবচেয়ে নির্ভরযোগ্য পদ্ধতি।',
+        ],
+        highlightTitle: 'দ্রুত মুনাফা সূত্র',
+        highlightBody: 'I = Pnr   |   Compound Amount A = P(1 + r)ⁿ   |   Rule of 72: Double time ≈ 72 / r%',
+      },
+      {
+        pageNumber: 2,
+        chapterTag: 'Page 2 · Bank English Translation',
+        heading: 'অর্থনৈতিক ও ব্যাংকিং পরিভাষা ও অনুবাদ',
+        content: [
+          'Inflation = মুদ্রাস্ফীতি; Fiscal Policy = রাজস্ব নীতি; Remittance = প্রবাসী আয়; Non-performing Loan = খেলাপি ঋণ।',
+          'বাংলা থেকে ইংরেজি অনুবাদের সময় Subject + Verb + Object কাঠামোর সাথে সঠিক Tense মিলিয়ে লিখুন।',
+        ],
+        highlightTitle: 'Focus Writing Structure',
+        highlightBody: 'Title -> Hook & Current Data -> 3 Analytical Paragraphs -> Policy Recommendations -> Conclusion',
+      },
+      {
+        pageNumber: 3,
+        chapterTag: 'Page 3 · Written Math Prep',
+        heading: 'Speed, Distance & Boat-Stream Problems',
+        content: [
+          'স্রোতের অনুকূলে বেগ = (নৌকার বেগ + স্রোতের বেগ) এবং প্রতিকূলে বেগ = (নৌকার বেগ - স্রোতের বেগ)।',
+          'যদি দুটি ট্রেন বিপরীত দিক থেকে আসে, আপেক্ষিক বেগ হলো তাদের নিজ নিজ বেগের যোগফল।',
+        ],
+        highlightTitle: 'Unit Conversion',
+        highlightBody: 'km/h থেকে m/s করতে × (5/18) এবং m/s থেকে km/h করতে × (18/5) গুণ করুন।',
+      },
+      {
+        pageNumber: 4,
+        chapterTag: 'Page 4 · Practice Question',
+        heading: 'Combined Bank Exam Sample Drill',
+        content: [
+          'Problem: A sum doubles in 8 years at simple interest. What is the annual rate? Solution: 100 / 8 = 12.5%.',
+          'Word Meaning: "Prudent" means wise and careful in decision-making.',
+        ],
+        highlightTitle: 'Unlock Full 310-Page Job Digest',
+        highlightBody: 'Includes 40+ bank math templates, English focus writing essays & recent BB AD papers.',
+      },
     ],
-    bonusNotesEn: [
-      'Bonus: Monthly Current Affairs & National Budget Digest',
-      'Bonus: Bank & BPSC Mental Ability Shortcut Notes',
-    ],
-    descriptionBn:
-      'বিসিএস প্রিলিমিনারি, প্রাইমারি শিক্ষক নিয়োগ এবং ব্যাংক জব প্রস্তুতির সম্পূর্ণ ডাইজেস্ট ও ইংরেজি গ্রামারের সাশ্রয়ী কম্বো প্যাকেজ।',
-    descriptionEn:
-      'Comprehensive career bundle pairing the 412-page BCS Preliminary Digest with the complete English Grammar & Admission/Job Drill Handbook.',
     rating: 4.9,
-    reviewCount: 215,
-    popular: true,
+    reviewCount: 192,
+    popularityRank: 16,
+  },
+  {
+    id: 'govt-job-gk-bangla',
+    title: 'Govt Job Bangla & GK Rapid Digest',
+    type: 'Handbook',
+    category: 'job-prep',
+    classLabel: 'BCS & Govt Jobs',
+    classTags: ['job-prep', 'bcs'],
+    subjects: ['bangla', 'gk'],
+    price: 129,
+    originalPrice: 185,
+    pages: 215,
+    fileSize: '13.9 MB',
+    image: '/src/assets/images/book_bcs_guide_1795796453919.jpg',
+    accentBg: 'bg-[#F3F6FA]',
+    author: 'Career & Cadre Cell',
+    description:
+      'High-yield Bangla literature, grammar, Bangladesh affairs, liberation war timeline, and international current GK digest for BCS, Primary Teacher & Ministry exams.',
+    chapters: [
+      'বাংলা সাহিত্য: প্রাচীন, মধ্য ও আধুনিক যুগ',
+      'বাংলা ব্যাকরণ: বানান শুদ্ধি, সমাস ও কারক',
+      'বাংলাদেশ বিষয়াবলি ও সংবিধানের জরুরি অনুচ্ছেদ',
+      'আন্তর্জাতিক সংস্থা, পুরস্কার ও সাম্প্রতিক GK',
+    ],
+    previewPages: [
+      {
+        pageNumber: 1,
+        chapterTag: 'Page 1 · বাংলা বানান শুদ্ধি',
+        heading: 'বিসিএস ও প্রাইমারি পরীক্ষার কমন বানান',
+        content: [
+          'সঠিক বানান: সমীচীন, মধুসূদন, গীতাঞ্জলি, মুহূর্ত, পিপীলিকা, সান্ত্বনা, অদ্যাপি, দারিদ্র্য (বা দরিদ্রতা)।',
+          'স্ত্রীবাচক ও জাতিবাচক শব্দে সাধারণত দীর্ঘ ঈ-কারের পরিবর্তে হ্রস্ব ই-কার ব্যবহৃত হয়।',
+        ],
+        highlightTitle: 'বাংলা একাডেমি বানান নিয়ম',
+        highlightBody: 'অদ্ভুত (হ্রস্ব উ)  ·  দুরবস্থা (দুরাবস্থা নয়)  ·  স্বায়ত্তশাসন  ·  ন্যূনতম',
+      },
+      {
+        pageNumber: 2,
+        chapterTag: 'Page 2 · বাংলাদেশ বিষয়াবলি',
+        heading: 'মুক্তিযুদ্ধের সেক্টর ও গুরুত্বপূর্ণ তারিখ',
+        content: [
+          '১৯৭১ সালের ১০ এপ্রিল মুজিবনগর সরকার গঠিত হয় এবং ১৭ এপ্রিল মেহেরপুরের বৈদ্যনাথতলায় শপথ গ্রহণ করে।',
+          'মুক্তিযুদ্ধে বাংলাদেশকে ১১টি সেক্টরে বিভক্ত করা হয়েছিল; ১০ নম্বর সেক্টর ছিল নৌ-সেক্টর।',
+        ],
+        highlightTitle: 'বীরশ্রেষ্ঠ স্মরণিকা',
+        highlightBody: 'মোট ৭ জন বীরশ্রেষ্ঠ; সর্বপ্রথম শহীদ হন মুন্সি আব্দুর রউফ এবং সর্বশেষ শহীদ ক্যাপ্টেন মহিউদ্দিন জাহাঙ্গীর।',
+      },
+      {
+        pageNumber: 3,
+        chapterTag: 'Page 3 · আন্তর্জাতিক বিষয়াবলি',
+        heading: 'জাতিসংঘ ও প্রধান আন্তর্জাতিক সংস্থার সদর দপ্তর',
+        content: [
+          'জাতিসংঘ (UN) প্রতিষ্ঠিত হয় ২৪ অক্টোবর ১৯৪৫ সালে; সদর দপ্তর নিউইয়র্ক ও আন্তর্জাতিক আদালত (ICJ) হেগ-এ অবস্থিত।',
+          'ইউনেস্কো (UNESCO) প্যারিস, বিশ্ব স্বাস্থ্য সংস্থা (WHO) জেনেভা এবং IMF ও বিশ্বব্যাংক ওয়াশিংটন ডিসিতে অবস্থিত।',
+        ],
+        highlightTitle: 'চাকরি পরীক্ষায় কমন GK',
+        highlightBody: '১৯৯৯ সালের ১৭ নভেম্বর UNESCO ২১শে ফেব্রুয়ারিকে আন্তর্জাতিক মাতৃভাষা দিবস ঘোষণা করে।',
+      },
+      {
+        pageNumber: 4,
+        chapterTag: 'Page 4 · Rapid Revision Quiz',
+        heading: 'বিসিএস ও মন্ত্রণালয় মডেল প্রশ্নোত্তর',
+        content: [
+          'প্রশ্ন: "কবর" নাটকের রচয়িতা কে? উত্তর: মুনীর চৌধুরী (১৯৫৩)।',
+          'প্রশ্ন: বাংলাদেশের একমাত্র প্রবাল দ্বীপ কোনটি? উত্তর: সেন্টমার্টিন (নারিকেল জিঞ্জিরা)।',
+        ],
+        highlightTitle: 'Unlock Full 215-Page Handbook',
+        highlightBody: 'Complete Bangla + Bangladesh & Global GK capsule for BCS, Primary & Govt exams.',
+      },
+    ],
+    rating: 4.8,
+    reviewCount: 147,
+    popularityRank: 17,
   },
 ];
-
-export function getBundleProducts(bundle: NoteBundleItem): ProductItem[] {
-  return bundle.includedProductIds
-    .map((id) => PRODUCTS.find((p) => p.id === id))
-    .filter((item): item is ProductItem => Boolean(item));
-}
-
-export function computeCustomBundlePricing(selectedProducts: ProductItem[]): {
-  individualSum: number;
-  originalSum: number;
-  discountPercent: number;
-  bundlePrice: number;
-  savingsAmount: number;
-} {
-  const individualSum = selectedProducts.reduce((sum, p) => sum + p.price, 0);
-  const originalSum = selectedProducts.reduce((sum, p) => sum + p.originalPrice, 0);
-  const discountPercent =
-    selectedProducts.length >= 3 ? 25 : selectedProducts.length === 2 ? 15 : 0;
-  const bundlePrice = Math.round(individualSum * (1 - discountPercent / 100));
-  const savingsAmount = Math.max(0, individualSum - bundlePrice);
-  return {
-    individualSum,
-    originalSum,
-    discountPercent,
-    bundlePrice,
-    savingsAmount,
-  };
-}
 
 export const INITIAL_CIRCULARS: CircularItem[] = [
   {

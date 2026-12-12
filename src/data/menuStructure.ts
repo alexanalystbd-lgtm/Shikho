@@ -34,18 +34,6 @@ export const MAIN_MENU_STRUCTURE: TopMenuItem[] = [
     id: 'ebooks',
     label: 'Ebooks',
     page: 'ebooks',
-    items: [
-      { label: 'Notes Bundles & Combo Packs', page: 'ebooks', category: 'all', search: 'bundles' },
-      { label: 'Primary & Secondary Ebooks', page: 'ebooks', category: 'school' },
-      { label: 'SSC & HSC Preparation', page: 'ebooks', category: 'college' },
-      { label: 'University Admission', page: 'ebooks', category: 'university' },
-      { label: 'BCS Preparation', page: 'ebooks', category: 'job-prep', search: 'BCS' },
-      { label: 'Bank Job Preparation', page: 'ebooks', category: 'job-prep' },
-      { label: 'Government Job Preparation', page: 'ebooks', category: 'job-prep' },
-      { label: 'Private Job Preparation', page: 'ebooks', category: 'job-prep' },
-      { label: 'English Learning', page: 'ebooks', category: 'all', search: 'English' },
-      { label: 'General Knowledge', page: 'ebooks', category: 'job-prep' },
-    ],
   },
   {
     id: 'academic',
