@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  GraduationCap,
   ChevronDown,
   ChevronRight,
   Menu,
@@ -9,6 +8,8 @@ import {
 import { CategoryKey, PageId } from '../data/exposeData';
 import { MAIN_MENU_STRUCTURE, MenuSubItem, TopMenuItem } from '../data/menuStructure';
 import { MENU_LABEL_BN, useLanguage } from '../i18n/LanguageContext';
+
+const HEADER_LOGO_PATH = '/assets/aistudio/logo-header_d10226f7.png';
 
 export interface NavActionPayload {
   page: PageId;
@@ -35,6 +36,29 @@ export const Header: React.FC<HeaderProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileExpandedId, setMobileExpandedId] = useState<string | null>(null);
   const [mobileSubExpanded, setMobileSubExpanded] = useState<string | null>(null);
+  const [logoSrc, setLogoSrc] = useState<string>(HEADER_LOGO_PATH);
+
+  useEffect(() => {
+    return () => {
+      if (logoSrc.startsWith('blob:')) {
+        URL.revokeObjectURL(logoSrc);
+      }
+    };
+  }, [logoSrc]);
+
+  const handleLogoError = async () => {
+    if (logoSrc !== HEADER_LOGO_PATH) return;
+    try {
+      const res = await fetch(HEADER_LOGO_PATH);
+      const raw = await res.text();
+      if (raw.trimStart().startsWith('<svg')) {
+        const blob = new Blob([raw], { type: 'image/svg+xml' });
+        setLogoSrc(URL.createObjectURL(blob));
+      }
+    } catch {
+      // Keep original path if fetch fails
+    }
+  };
 
   const labelText = (enLabel: string) =>
     lang === 'BN' ? MENU_LABEL_BN[enLabel] || enLabel : enLabel;
@@ -82,14 +106,15 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={() => triggerNav({ page: 'home' })}
-            className="flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer"
+            aria-label={t('হোমপেজে যান', 'Go to Home')}
+            className="flex items-center whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <span className="w-9 h-9 rounded-lg bg-[#233488] text-white flex items-center justify-center shadow-xs">
-              <GraduationCap className="w-5 h-5" />
-            </span>
-            <span className="font-display text-2xl font-extrabold tracking-tight text-[#233488]">
-              Expose
-            </span>
+            <img
+              src={logoSrc}
+              alt="EduBaz.com"
+              onError={handleLogoError}
+              className="h-9 sm:h-10 w-auto max-w-[165px] object-contain"
+            />
           </button>
 
           {/* Desktop 7-Item Navigation with Multi-Level Dropdowns */}
